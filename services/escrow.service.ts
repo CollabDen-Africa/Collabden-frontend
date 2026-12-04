@@ -1,5 +1,6 @@
 import { proxyAxios } from "@/lib/axios";
 import { PROXY_ENDPOINTS } from "@/constants/api-endpoints";
+import type { SubmitEvidencePayload } from "@/types/dispute.types";
 import type { Escrow, EscrowMilestone, EscrowAllocation, ConfigureEscrowPayload, SubmitMilestonePayload } from "@/types/api.types";
 
 const escrowService = {
@@ -14,10 +15,13 @@ const escrowService = {
   },
 
   /**
-   * Resolve an escrow dispute.
+   * Admin: resolve an escrow dispute (PATCH, admin only).
    */
-  resolveDispute: async (milestoneId: string, payload: { resolution: string; decision: string }): Promise<any> => {
-    const response = await proxyAxios.post(`/projects/escrow/disputes/${milestoneId}/resolve`, payload);
+  resolveDispute: async (
+    milestoneId: string,
+    payload: { resolution: "APPROVE_RELEASE" | "REJECT"; adminComment: string }
+  ): Promise<any> => {
+    const response = await proxyAxios.patch(PROXY_ENDPOINTS.ESCROW.DISPUTES_RESOLVE(milestoneId), payload);
     return response.data?.data || response.data;
   },
 
@@ -83,7 +87,7 @@ const escrowService = {
   /**
    * Submit milestone evidence.
    */
-  submitMilestoneEvidence: async (projectId: string, milestoneId: string, payload: SubmitMilestonePayload): Promise<EscrowMilestone> => {
+  submitMilestoneEvidence: async (projectId: string, milestoneId: string, payload: SubmitEvidencePayload): Promise<EscrowMilestone> => {
     const response = await proxyAxios.post(PROXY_ENDPOINTS.ESCROW.MILESTONE_SUBMIT(projectId, milestoneId), payload);
     return response.data?.data || response.data;
   },
@@ -92,7 +96,7 @@ const escrowService = {
    * Approve a milestone and release payment.
    */
   approveMilestone: async (projectId: string, milestoneId: string): Promise<any> => {
-    const response = await proxyAxios.post(PROXY_ENDPOINTS.ESCROW.MILESTONE_APPROVE(projectId, milestoneId));
+    const response = await proxyAxios.patch(PROXY_ENDPOINTS.ESCROW.MILESTONE_APPROVE(projectId, milestoneId));
     return response.data?.data || response.data;
   },
 

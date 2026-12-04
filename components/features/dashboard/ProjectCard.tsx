@@ -53,7 +53,7 @@ export default function ProjectCard({
   const roleBadgeText = role === "Project Owner" ? "text-primary-green" : "text-white/70";
 
   return (
-    <div className="w-full bg-white/5 hover:bg-white/10 transition-colors rounded-[20px] px-5 md:px-8 py-6 md:py-8 flex flex-col gap-4.75">
+    <div className="w-full bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/15 transition-colors rounded-[20px] px-5 md:px-8 py-6 md:py-8 flex flex-col gap-4.75">
           
       {/* TOP SECTION */}
       <div className="flex justify-between items-start w-full">
@@ -78,7 +78,7 @@ export default function ProjectCard({
 
             <div className="flex items-center gap-1.5">
               <div className="flex items-center">
-                {collaborators.map((user, index) => (
+                {collaborators.slice(0, 5).map((user, index) => (
                   <div 
                     key={index} 
                     className={`relative ${index > 0 ? '-ml-2' : ''}`}
@@ -93,7 +93,7 @@ export default function ProjectCard({
                 ))}
               </div>
               <span className="text-foreground/60 font-medium text-[14px] md:text-[16px]">
-                {collaborators.length} collaborators
+                {collaborators.length} {collaborators.length === 1 ? "collaborator" : "collaborators"}
               </span>
             </div>
 
@@ -145,7 +145,9 @@ export default function ProjectCard({
           {/* Open Project Dropdown */}
           <Link href={`/workspace?projectId=${id}`} className="flex items-center gap-1 hover:opacity-80 transition-opacity group">
             <span className="text-primary-green font-medium text-[12px] group-hover:underline">Open Project</span>
-            <span className="w-3.75 h-1.75 bg-primary-green" style={{ clipPath: 'polygon(0 0, 50% 100%, 100% 0, 80% 0, 50% 60%, 20% 0)' }} />
+              <span className="text-primary-green">
+                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M294.1 256L167 129c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.3 34 0L345 239c9.1 9.1 9.3 23.7.7 33.1L201.1 417c-4.7 4.7-10.9 7-17 7s-12.3-2.3-17-7c-9.4-9.4-9.4-24.6 0-33.9l127-127.1z"/></svg>
+              </span>
           </Link>
         </div>
 

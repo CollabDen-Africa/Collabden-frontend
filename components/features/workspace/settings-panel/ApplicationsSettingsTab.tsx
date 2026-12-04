@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { FiInbox, FiCheck, FiX, FiPaperclip, FiMapPin, FiBriefcase } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { Project } from "@/types/api.types";
 import { useProjects } from "@/hooks/projects/useProjects";
 
@@ -26,6 +27,7 @@ export default function ApplicationsSettingsTab({
   onError
 }: ApplicationsSettingsTabProps) {
   const { useProjectApplications, useReviewApplication } = useProjects();
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   
   const projectId = project?.id || "";
   const { data: applications = [], isLoading } = useProjectApplications(projectId);

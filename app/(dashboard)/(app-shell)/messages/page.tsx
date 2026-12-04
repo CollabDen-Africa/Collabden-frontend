@@ -418,9 +418,9 @@ function DashboardMessagesContent() {
   const isChatOpen = selectedChatId !== null;
 
   return (
-    <div className="w-full flex flex-col items-center lg:-mt-[42px] pb-6 lg:-mb-[100px] font-sans text-white animate-in fade-in duration-300">
+    <div className="w-full flex flex-col items-center pb-6 lg:-mb-25 font-sans text-white animate-in fade-in duration-300">
       {/* Centered Page Title & Circular Back Button matching design */}
-      <div className="w-full max-w-[1240px] relative flex items-center justify-center mb-3 lg:mb-2">
+      <div className="w-full max-w-310 relative flex items-center justify-center mb-6.5">
         {isChatOpen && (
           <button
             onClick={() => setSelectedChatId(null)}
@@ -430,9 +430,6 @@ function DashboardMessagesContent() {
             <FiChevronLeft size={18} />
           </button>
         )}
-        <h1 className="font-raleway text-2xl sm:text-3xl lg:text-[34px] font-semibold tracking-tight text-white text-center pointer-events-none">
-          Messages
-        </h1>
       </div>
 
       {/* Main Container Area with strictly synchronized heights */}
@@ -548,7 +545,7 @@ function DashboardMessagesContent() {
       {/* Start New Direct Message Modal */}
       {isNewMessageModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-[#182228] border border-white/10 rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl flex flex-col gap-4 text-white">
+          <div className="bg-card-glass-bg border border-white/10 rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl flex flex-col gap-4 text-white">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-primary-green/20 text-primary-green flex items-center justify-center">

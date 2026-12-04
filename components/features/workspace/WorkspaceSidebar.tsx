@@ -26,7 +26,7 @@ export default function WorkspaceSidebar({
     : "";
 
   return (
-    <aside className="w-[222px] min-h-[788px] bg-black/20 rounded-[30px] shrink-0 overflow-hidden hidden md:block">
+    <aside className="w-55.5 min-h-197 bg-card-glass-bg rounded-[30px] shrink-0 overflow-hidden hidden md:block">
       
       {/* Back to Dashboard Link */}
       <div className="p-4 border-b border-white/5">

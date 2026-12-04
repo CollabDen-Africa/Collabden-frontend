@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import React, { useState, useRef, useEffect } from 'react';
 import { LuBell } from "react-icons/lu";
-import NotificationItem from '@/components/features/dashboard/NotificationsItem';
+import NotificationItem from '@/components/layout/NotificationsItem';
 import OnboardingTooltip from './Tooltip';
 import { useNotifications } from '@/hooks/notifications/useNotifications';
 import type { Notification } from '@/types/api.types';
@@ -71,7 +71,7 @@ export default function NotificationBell({
 
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative w-13 h-13 rounded-full flex items-center justify-center transition-colors ${isOpen ? 'bg-white/10' : 'bg-black/30 hover:bg-white/5'
+        className={`relative w-13 h-13 rounded-full flex items-center justify-center transition-colors ${isOpen ? 'bg-card-glass-bg' : 'bg-card-glass-dark hover:bg-card-glass-active'
           }`}
       >
         <LuBell className="w-5 h-5 text-foreground" />
@@ -81,7 +81,7 @@ export default function NotificationBell({
       </button>
 
       {isOpen && (
-        <div className="max-lg:fixed max-lg:top-25 max-lg:left-4.5 max-lg:right-4.5 max-lg:w-auto max-lg:max-w-125 max-lg:mx-auto lg:absolute lg:top-[calc(100%+24px)] lg:right-0 lg:w-103.25 bg-black/10 border border-white/10 shadow-[0_25px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md rounded-[30px] p-5 sm:p-7 z-100 flex flex-col gap-8 max-h-[80vh] overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200">
+        <div className="max-lg:fixed max-lg:top-25 max-lg:left-4.5 max-lg:right-4.5 max-lg:w-auto max-lg:max-w-125 max-lg:mx-auto lg:absolute lg:top-[calc(100%+24px)] lg:right-0 lg:w-103.25 bg-popover border border-white/10 shadow-[0_25px_50px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md rounded-[30px] p-5 sm:p-7 z-100 flex flex-col gap-8 max-h-[80vh] overflow-hidden animate-in fade-in slide-in-from-top-4 duration-200">
 
           <div className="flex justify-between items-center w-full">
             <h2 className="font-semibold text-[18px] leading-5.25 text-foreground">

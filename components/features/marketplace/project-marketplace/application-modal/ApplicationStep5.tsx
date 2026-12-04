@@ -10,9 +10,9 @@ export function ApplicationModalStep5({ onClose, onViewApplications, projectData
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-card-[#1a1a1a]/75 backdrop-blur-lg p-4">
       {/* Modal Container */}
-      <div className="flex flex-col w-full max-w-160.5 bg-white/20 border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
+      <div className="flex flex-col w-full max-w-160.5 bg-card-glass-bg border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
         
         {/* Content Section */}
         <div className="flex flex-col items-center justify-center p-[64px_53.5px] w-full text-center">

@@ -11,6 +11,10 @@ import * as z from "zod";
 import { Project } from "@/types/api.types";
 import { useProjects } from "@/hooks/projects/useProjects";
 import { ProjectCoverUpload } from "../ProjectCoverUpload";
+import CompleteProjectButton from "../CompleteProjectButton";
+import { useAuth } from "@/context/AuthContext";
+import { useEscrow } from "@/hooks/escrow/useEscrow";
+import { isProjectCompleted } from "@/lib/project-completion";
 
 const generalSchema = z.object({
   name: z.string().min(1, "Project name is required").max(100),
@@ -32,6 +36,10 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
   const { useUpdateProject } = useProjects();
   const updateMutation = useUpdateProject(project?.id || "");
   const [roleInput, setRoleInput] = useState("");
+  const { user } = useAuth();
+  const { useProjectEscrow } = useEscrow();
+  const { data: escrow, isLoading: escrowLoading } = useProjectEscrow(project?.id || "");
+  const isOwner = Boolean(user?.id && ((project as any)?.ownerId === user.id || (project as any)?.owner?.id === user.id));
 
   const {
     register,
@@ -110,13 +118,14 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
   }
 
   return (
+    <div className="w-full flex flex-col gap-7 lg:gap-8">
     <form
       onSubmit={handleSubmit(onSubmit)}
       className="w-full flex flex-col gap-7 lg:gap-8"
     >
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center p-5 lg:p-6 pr-[56px] sm:pr-16 gap-4 bg-black/20 rounded-3xl border border-white/5 shadow-inner">
-        <div className="w-13.5 h-13.5 bg-white/10 rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center p-5 lg:p-6 pr-[56px] sm:pr-16 gap-4 bg-card-glass-bg rounded-3xl border border-white/5 shadow-inner">
+        <div className="w-13.5 h-13.5 bg-glass-bg rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
           <FiSliders className="text-white" size={24} />
         </div>
         <div className="flex flex-col justify-center gap-1">
@@ -140,7 +149,7 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
           </span>
         </div>
 
-        <div className="w-full h-12.5 bg-black/20 border border-white/10 focus-within:border-primary-green focus-within:bg-black/30 rounded-full flex items-center px-6 transition-all duration-300 shadow-sm">
+        <div className="w-full h-12.5 bg-card-glass-dark border border-white/10 focus-within:border-primary-green focus-within:bg-black/30 rounded-full flex items-center px-6 transition-all duration-300 shadow-sm">
           <input
             type="text"
             className="w-full bg-transparent border-none outline-none font-raleway font-medium text-[16px] text-white placeholder:text-white/40"
@@ -169,7 +178,7 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
         </div>
 
         <div className="flex flex-col gap-2 w-full">
-          <div className="w-full min-h-30 bg-black/20 border border-white/10 focus-within:border-primary-green focus-within:bg-black/30 rounded-3xl p-5 lg:p-6 transition-all duration-300 shadow-sm">
+          <div className="w-full min-h-30 bg-card-glass-dark border border-white/10 focus-within:border-primary-green focus-within:bg-black/30 rounded-3xl p-5 lg:p-6 transition-all duration-300 shadow-sm">
             <textarea
               className="w-full h-full min-h-20 bg-transparent border-none outline-none font-raleway font-medium text-[15px] leading-6 text-white placeholder:text-white/40 resize-none custom-scrollbar"
               placeholder="Describe your project..."
@@ -198,7 +207,7 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
               </span>
           </div>
         
-          <div className="w-full min-h-12.5 bg-white/10 border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-3xl p-3 flex flex-wrap gap-2 transition-all duration-300 shadow-sm">
+          <div className="w-full min-h-12.5 bg-card-glass-bg border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-3xl p-3 flex flex-wrap gap-2 transition-all duration-300 shadow-sm">
                     {watchedRoles.map((role) => (
                       <span key={role} className="flex items-center gap-2 bg-primary-green/20 border border-primary-green/50 text-white px-3 py-1 rounded-full text-[14px]">
                         {role}
@@ -301,5 +310,21 @@ export default function GeneralSettingsTab({ project, onSuccess }: GeneralSettin
           </button>
         </div>
     </form>
+
+    {/* Project status */}
+    {(isOwner || isProjectCompleted(project)) && (
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 lg:p-6 bg-black/20 rounded-3xl border border-white/10" aria-label="Project status">
+        <div className="flex flex-col gap-1">
+          <h3 className="font-raleway font-semibold text-[16px] lg:text-[18px] text-white">Project status</h3>
+            <p className="font-raleway text-[13px] lg:text-[14px] text-white/60">
+              {isProjectCompleted(project)
+                ? "This project is completed and appears in every collaborator's portfolio."
+                : "When the work is delivered and paid, mark the project as completed to add it to everyone's portfolio."}
+            </p>
+        </div>
+        <CompleteProjectButton project={project} escrow={escrow} escrowLoading={escrowLoading} isOwner={isOwner} className="self-start sm:self-auto shrink-0" />
+      </section>
+    )}
+  </div>
   );
 }

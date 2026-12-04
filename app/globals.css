@@ -8,31 +8,6 @@
   --primary-white: #FFFFFF;
   --primary-black: #000000;
 
-  /* Glassmorphism Default */
-    --background: #000000;
-    --foreground: #FFFFFF;
-    --glass-bg: rgba(255, 255, 255, 0.05);       
-    --glass-border: rgba(255, 255, 255, 0.1);    
-    --text-muted-theme: rgba(255, 255, 255, 0.5);
-  
-  /* Dark Theme */
-  [data-theme="dark"] {
-    --background: #0A0A0A;
-    --foreground: #E8EDF0;
-    --glass-bg: #141414;
-    --glass-border: #262626;
-    --text-muted-theme: #9CA3AF;
-  }
-  
-  /* Light Theme */
-  [data-theme="light"] {
-    --background: #F9FAFB;
-    --foreground: #111827;
-    --glass-bg: #FFFFFF;
-    --glass-border: #E5E7EB;
-    --text-muted-theme: #6B7280;
-  }
-
   /* Secondary colours */
   --secondary-blue: #6495ED;
 
@@ -60,10 +35,90 @@
   --border-muted: #AEB2B4;
   --border-light: #C0C3C4;
 
-  /* Legacy fallbacks */
-  --background: #000000;
-  --foreground: #FFFFFF;
-}
+  /* ---- Themed tokens: Default (glassmorphism) ---- */
+   --background: #000000;
+   --foreground: #FFFFFF;
+   --glass-bg: rgba(255, 255, 255, 0.05);
+   --glass-border: rgba(255, 255, 255, 0.1);
+   --text-muted-theme: rgba(255, 255, 255, 0.65);
+   --card-glass-bg: #ffffff33;    
+   --card-glass-dark: #00000033;
+   --card-glass-active: #0000004d;   /* selected row inside a card-glass-dark list */
+   --bubble-them: #00000033;         /* incoming chat bubble / typing bubble */
+   --popover: #9999991a;           /* popovers: menus, modals, emoji picker */
+ 
+   color-scheme: dark;
+ }
+ 
+ /*
+  * Themes 
+  */
+ :root[data-theme="default"] {
+   --background: #000000;
+   --foreground: #FFFFFF;
+   --glass-bg: rgba(255, 255, 255, 0.05);
+   --glass-border: rgba(255, 255, 255, 0.1);
+   --text-muted-theme: rgba(255, 255, 255, 0.65);
+   --card-glass-bg: #ffffff33;
+   --card-glass-dark: #00000033;
+   --card-glass-active: #0000004d;
+   --bubble-them: #00000033;
+   --popover: #9999991a;
+ }
+ 
+ /* Dark: flat near-black surfaces */
+ :root[data-theme="dark"] {
+   --background: #0A0A0A;
+   --foreground: #E8EDF0;
+   --glass-bg: #141414;
+   --glass-border: #262626;
+   --text-muted-theme: #9CA3AF;
+    --card-glass-bg: #262626;
+   --card-glass-dark: #1a1a1a;
+   --card-glass-active: #333333;
+   --bubble-them: #2a2a2a;
+   --popover: #1f1f1f;
+ }
+ 
+ /* Light */
+ :root[data-theme="light"] {
+   --background: #F9FAFB;
+   --foreground: #111827;
+   --glass-bg: #FFFFFF;
+   --glass-border: #E5E7EB;
+   --text-muted-theme: #5B6270;
+    --card-glass-bg: #f2f2f2;
+   --card-glass-dark: #e6e6e6;
+   --card-glass-active: #ffffff;
+   --bubble-them: #e9ebef;
+   --popover: #ffffff;
+   color-scheme: light;
+ 
+   /* Brand/accent colours darkened so they stay readable as text on a light surface (all >= 4.5:1 on #F9FAFB) */
+   --primary-green: #3A8220;
+   --secondary-blue: #2F6FD6;
+   --accent-pink: #B012D1;
+   --accent-yellow: #9A6700;
+   --accent-red: #C5221F;
+   --accent-green-bright: #1E8A3E;
+   --accent-green-success: #1E8A3E;
+   --text-muted: #6B7280;
+ 
+   /*
+    * Most components are written for the dark glass look with Tailwind's white/black utilities
+    * (text-white, text-white/60, border-white/10, bg-black/15 ...). Those all read --color-white / --color-black,
+    * so swapping the two flips every one of them at once: "white" text becomes ink, "black" tint becomes a light tint.
+    */
+   --color-white: #111827;
+   --color-black: #FFFFFF;
+ }
+ 
+ /* Solid brand/accent surfaces keep white content in the light theme (white text on the green button, etc.) */
+ :root[data-theme="light"] :is(.bg-primary-green, .bg-primary-blue, .bg-accent-pink, .bg-accent-red, .bg-secondary-blue, .btn-primary, .btn-secondary) {
+   --color-white: #FFFFFF;
+   --color-black: #000000;
+ }
+
 
 @theme inline {
   --color-background: var(--background);
@@ -78,6 +133,12 @@
   --color-border-muted: var(--border-muted);
   --color-border-light: var(--border-light);
   --color-glass-bg: var(--glass-bg);
+  --color-card-glass-bg: var(--card-glass-bg);
+  --color-card-glass-dark: var(--card-glass-dark);
+  --color-card-glass-active: var(--card-glass-active);
+  --color-bubble-them: var(--bubble-them);
+  --color-popover: var(--popover);
+  --color-muted-theme: var(--text-muted-theme); /* components also use text-muted-theme; it had no mapping before */
   --color-glass-border: var(--glass-border);
   --color-text-muted-theme: var(--text-muted-theme);
   
@@ -233,4 +294,19 @@ textarea.custom-scrollbar {
 
 .rounded-msg-them {
   border-radius: 16.8px 16.8px 16.8px 0px;
+}
+
+/* ---- Theme-aware ambient layer ----
+ * Default keeps the blue glow + glass blur. Dark and Light are flat: no glow, and panels stop blurring
+ * (blur over a flat background only smears and reads as "glass"). Panels keep their translucent
+ * white/N tint, which sits as a slightly raised surface on the flat background.
+ */
+:root[data-theme="dark"] .ambient-bg,
+:root[data-theme="light"] .ambient-bg {
+  display: none;
+}
+:root[data-theme="dark"] [class*="backdrop-blur"],
+:root[data-theme="light"] [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }

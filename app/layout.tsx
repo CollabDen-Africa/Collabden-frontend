@@ -4,6 +4,8 @@ import { AuthProvider } from "@/context/AuthContext";
 import { RealtimeProvider } from "@/context/RealtimeContext";
 import QueryProvider from "@/components/providers/QueryProvider";
 import NextTopLoader from "nextjs-toploader";
+import ThemeSync from "@/components/providers/ThemeSync";
+import { themeInitScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "CollabDen",
@@ -21,24 +23,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
     <head>
-    {/* Anti-Flicker Theme */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-                  (function() {
-                    try {
-                      var theme = localStorage.getItem('app-theme') || 'default';
-                      if (theme === 'system') {
-                        var isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-                      } else {
-                        document.documentElement.setAttribute('data-theme', theme);
-                      }
-                    } catch (e) {}
-                  })();
-                `,
-              }}
-        />
+      {/* Anti-flicker theme */}
+      <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
     </head>
       <body
         className="antialiased relative overflow-x-hidden" 
@@ -46,6 +32,7 @@ export default function RootLayout({
         <QueryProvider>
           <AuthProvider>
             <RealtimeProvider>
+              <ThemeSync />
               <NextTopLoader
                 color="#73BF44"
                 initialPosition={0.08}

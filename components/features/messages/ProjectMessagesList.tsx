@@ -43,7 +43,7 @@ export default function ProjectMessagesList({
 
   return (
     <div
-      className={`flex flex-col bg-[#1A2328]/90 border border-white/10 rounded-[32px] p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden ${className}`}
+      className={`flex flex-col bg-card-glass-dark border border-white/10 rounded-4xl p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden ${className}`}
     >
       {/* Title Header */}
       <div className="flex items-center justify-between pb-4 mb-2 shrink-0">
@@ -51,7 +51,7 @@ export default function ProjectMessagesList({
           Project Messages
         </h2>
         {projects.length > 0 && (
-          <span className="text-xs text-white/40 font-medium">
+          <span className="text-xs text-text-muted-theme font-medium">
             {projects.length} {projects.length === 1 ? "project" : "projects"}
           </span>
         )}
@@ -62,7 +62,7 @@ export default function ProjectMessagesList({
         {isLoading ? (
           <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3">
             <div className="w-6 h-6 border-2 border-white/20 border-t-primary-green rounded-full animate-spin" />
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-text-muted-theme">
               Loading project messages...
             </span>
           </div>
@@ -74,7 +74,7 @@ export default function ProjectMessagesList({
             <p className="text-sm font-semibold text-white/80">
               No active project conversations
             </p>
-            <p className="text-xs text-white/40 mt-1 max-w-xs">
+            <p className="text-xs text-text-muted-theme mt-1 max-w-xs">
               Projects with messages will appear here.
             </p>
           </div>
@@ -95,7 +95,7 @@ export default function ProjectMessagesList({
                     <span className="font-raleway font-bold text-sm sm:text-base text-white truncate group-hover:text-primary-green transition-colors">
                       {project.name}
                     </span>
-                    <span className="font-raleway text-xs text-white/60 mt-0.5 truncate">
+                    <span className="font-raleway text-xs text-text-muted-theme mt-0.5 truncate">
                       {project.genre} • {project.trackCount}{" "}
                       {project.trackCount === 1 ? "track" : "tracks"} in
                       progress
@@ -104,7 +104,7 @@ export default function ProjectMessagesList({
                 </div>
 
                 {project.unreadCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-primary-green text-black font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-primary-green text-black theme-light:text-white font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                     {project.unreadCount}
                   </span>
                 )}
@@ -132,7 +132,7 @@ export default function ProjectMessagesList({
                     </div>
                   )}
                 </div>
-                <span className="font-raleway font-medium text-xs text-white/60 ml-1">
+                <span className="font-raleway font-medium text-xs text-text-muted-theme ml-1">
                   {project.collaborators.length}{" "}
                   {project.collaborators.length === 1
                     ? "collaborator"

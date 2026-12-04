@@ -51,13 +51,13 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
           {/* Arrow Buttons */}
           <button
             onClick={prevSlide}
-            className="w-[29.96px] h-[29.96px] bg-white/15 hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
+            className="w-[29.96px] h-[29.96px] bg-glass-bg hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
                       >
                         <HiOutlineChevronLeft className="w-[14.06px] h-[14.06px] text-white/50 hover:text-white" />
                       </button>
                       <button 
                         onClick={nextSlide}
-                        className="w-[29.96px] h-[29.96px] bg-white/15 hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
+                        className="w-[29.96px] h-[29.96px] bg-glass-bg hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
                       >
                         <HiOutlineChevronRight className="w-[14.06px] h-[14.06px] text-white/50 hover:text-white" />
                       </button>
@@ -68,7 +68,7 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
       <div className="flex flex-col items-start pt-4 w-full h-full lg:h-80">
         <div 
           onClick={() => project?.id && router.push(`/workspace?projectId=${project.id}`)}
-          className="flex flex-col lg:flex-row w-full h-full bg-black/15 border border-border-muted/35 hover:border-white/40 transition-colors rounded-2xl box-border overflow-hidden cursor-pointer"
+          className="flex flex-col lg:flex-row w-full h-full bg-card-glass-bg border border-border-muted/35 hover:border-white/40 transition-colors rounded-2xl box-border overflow-hidden cursor-pointer"
         >
           
           {/* Left Image Section */}
@@ -82,7 +82,7 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
             
             {/* Badge */}
             <div className="absolute top-[11.23px] left-[11.24px] z-2">
-              <div className="bg-black/50 rounded-full w-full h-6 flex items-center justify-center relative px-3">
+              <div className="bg-glass-bg rounded-full w-full h-6 flex items-center justify-center relative px-3">
                 <span className="text-[11.26px] font-semibold text-text-muted leading-4.25">
                   {project.badge}
                 </span>

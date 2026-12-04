@@ -198,14 +198,14 @@ export default function MarketplaceBrowsingSection({
                 <span className="text-white/30 text-[11px] font-medium">Sort by:</span>
                 <button
                   onClick={() => setIsSortOpen(!isSortOpen)}
-                  className="flex items-center justify-between gap-2 text-text-muted bg-white/15 border border-border-muted/30 px-4 py-2.25 rounded-lg hover:text-white transition-colors"
+                  className="flex items-center justify-between gap-2 text-text-muted bg-card-glass-bg border border-border-muted/30 px-4 py-2.25 rounded-lg hover:text-white transition-colors"
                 >
                   <span className="text-[12px]">{sortBy}</span>
                   <FiChevronDown size={14} className="text-muted/70" />
                 </button>
 
                 {isSortOpen && (
-                  <div className="absolute right-0 top-11 w-44 bg-white/15 border border-border-muted/30 backdrop-blur-sm rounded-[15px] shadow-xl z-20 py-2">
+                  <div className="absolute right-0 top-11 w-44 bg-popover border border-border-muted/30 backdrop-blur-sm rounded-[15px] shadow-xl z-20 py-2">
                     {['Most Relevant', 'Newest', 'Highest Budget'].map((option) => (
                       <button
                         key={option}
@@ -219,7 +219,7 @@ export default function MarketplaceBrowsingSection({
                 )}
               </div>
 
-              <div className="flex items-center bg-white/15 border border-border-muted/30 rounded-lg overflow-hidden">
+              <div className="flex items-center bg-glass-bg border border-border-muted/30 rounded-lg overflow-hidden">
                 <button
                   onClick={() => setViewMode('grid')}
                   className={`w-8 h-8 flex items-center justify-center transition-colors border-r border-border-muted/30 ${viewMode === 'grid' ? 'bg-primary-blue text-white' : 'bg-transparent text-white/30 hover:text-white'}`}

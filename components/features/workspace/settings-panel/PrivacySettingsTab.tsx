@@ -99,8 +99,8 @@ export default function PrivacySettingsTab({ project, onSuccess, onError }: Priv
   return (
     <div className="w-full flex flex-col gap-7 lg:gap-8">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center p-5 lg:p-6 pr-14 sm:pr-16 gap-4 bg-black/20 rounded-3xl border border-white/5 shadow-inner">
-        <div className="w-13.5 h-13.5 bg-white/10 rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center p-5 lg:p-6 pr-14 sm:pr-16 gap-4 bg-card-glass-bg rounded-3xl border border-white/5 shadow-inner">
+        <div className="w-13.5 h-13.5 bg-glass-bg rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
           <FiLock className="text-white" size={24} />
         </div>
         <div className="flex flex-col justify-center gap-1">

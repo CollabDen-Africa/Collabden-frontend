@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   FiDownload,
   FiCheckCircle,
@@ -13,6 +14,7 @@ import {
   FiLock,
   FiShield,
   FiEdit2,
+  FiPercent,
 } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
@@ -27,6 +29,10 @@ import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAgreements } from "@/hooks/projects/useAgreements";
 import { useAuth } from "@/context/AuthContext";
+import { useRoyalties } from "@/hooks/escrow/useRoyalties";
+import { getRequiredSignerIds, getCancellationState } from "@/lib/agreement-lifecycle";
+import { getRoyaltySigningBlocker } from "@/lib/royalty-terms";
+import type { RoyaltyBlocker } from "@/types/royalty.types";
 
 const STATUS_CONFIG = {
   DRAFT: {
@@ -110,7 +116,8 @@ const AgreementCard = ({
   isDeleting,
   onRequestCancel,
   onRespondCancel,
-  isRespondingCancel
+  isRespondingCancel,
+  royaltyBlocker,
 }: {
   agreement: any;
   isOwner: boolean;
@@ -122,15 +129,10 @@ const AgreementCard = ({
   isDeleting: boolean;
   onRequestCancel: (agreementId: string) => void;
   onRespondCancel: (agreementId: string, decision: "APPROVE" | "DECLINE") => void;
-  isRespondingCancel: boolean;  
+  isRespondingCancel: boolean;
+  royaltyBlocker: RoyaltyBlocker | null;
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { activeProject } = useWorkspace();
-  const { useRequestCancellation, useRespondToCancellation } = useAgreements(activeProject?.id || "");
-    
-  const requestCancelMutation = useRequestCancellation();
-  const respondCancelMutation = useRespondToCancellation();
-
   const progressPercent =
     agreement.signatories.total === 0
       ? 0
@@ -143,6 +145,7 @@ const AgreementCard = ({
     STATUS_CONFIG.DRAFT;
   const isSigned = agreement.status === "SIGNED";
   const isCancelled = agreement.status === "CANCELLED";
+  const isExpired = agreement.status === "EXPIRED";
   const alreadySigned = agreement.rawSignatures?.some(
     (s: any) => s.userId === currentUserId
   );
@@ -151,22 +154,44 @@ const AgreementCard = ({
   const hasSignatures = agreement.rawSignatures?.length > 0;
     
   const cancellation = agreement.cancellation;
-  const isCancellationPending = !!cancellation && cancellation.pendingFrom?.length > 0;
-  const isPendingFromMe = cancellation?.pendingFrom?.includes(currentUserId);
+  const isCancellationPending = !isCancelled && Boolean(cancellation?.pending);
+  const isPendingFromMe = Boolean(cancellation?.pendingFrom?.includes(currentUserId));
   const requestedByMe = cancellation?.requestedById === currentUserId;
-  
-  const handleRespondCancellation = async (decision: "APPROVE" | "DECLINE") => {
-    await respondCancelMutation.mutateAsync({ agreementId: agreement.id, decision });
-    };
+
+  const handleRespondCancellation = (decision: "APPROVE" | "DECLINE") =>
+    onRespondCancel(agreement.id, decision);
 
   const renderSignButton = () => {
-    if (isCancelled) return null;
+    if (isCancelled || isExpired) return null;
     if (isSigned || alreadySigned) {
       return (
         <div className="flex items-center gap-2 px-5 py-2 rounded-full bg-primary-green/10 border border-primary-green/30">
           <FiCheckCircle className="text-primary-green" size={14} />
           <span className="font-raleway font-semibold text-[14px] text-primary-green">
             {alreadySigned ? "You've Signed" : "Fully Signed"}
+          </span>
+        </div>
+      );
+    }
+
+    if (royaltyBlocker) {
+      return (
+        <div className="flex flex-col gap-2 items-start">
+          <Link
+            href="/workspace/royalties"
+            className="flex items-center gap-2 px-5 py-2 rounded-full bg-accent-yellow/15 border border-accent-yellow/40 text-accent-yellow hover:bg-accent-yellow/25 transition-colors"
+          >
+            <FiPercent size={14} />
+            <span className="font-raleway font-semibold text-[14px]">
+              {royaltyBlocker === "unassigned" ? "View Royalties" : "Review Royalty Terms"}
+            </span>
+          </Link>
+          <span className="font-raleway text-[12px] text-white/60 max-w-[280px]">
+            {royaltyBlocker === "unassigned" &&
+              "The project owner hasn't assigned your royalty share yet. You can sign once they have and you've accepted it."}
+            {royaltyBlocker === "pending" && "Accept your royalty terms before you can sign this agreement."}
+            {royaltyBlocker === "rejected" &&
+              "You rejected your royalty terms. Ask the owner to revise them, or change your response, before signing."}
           </span>
         </div>
       );
@@ -209,23 +234,27 @@ const AgreementCard = ({
           <div className="flex flex-col">
             <span className="font-raleway font-bold text-[14px] text-accent-yellow">Cancellation Requested</span>
               <span className="font-raleway text-[13px] text-white/70">
-                {requestedByMe ? "Waiting for other parties to approve your request." : "Another party has requested to cancel this agreement."}
+                {requestedByMe ? "Waiting for the other parties to approve your request." : "Another party has asked to cancel this agreement."}{" "}
+                {cancellation.approvals.length} of {cancellation.parties.length} have agreed.
               </span>
+              {cancellation.reason && (
+                <span className="font-raleway text-[13px] text-white/60 italic mt-1">Reason: {cancellation.reason}</span>
+              )}
           </div>
         </div>
         {isPendingFromMe && !requestedByMe && (
           <div className="flex items-center gap-2">
             <button 
               onClick={() => handleRespondCancellation("DECLINE")}
-              disabled={respondCancelMutation.isPending}
-              className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors"
+              disabled={isRespondingCancel}
+              className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors disabled:opacity-50"
             >
               Decline
             </button>
             <button 
               onClick={() => handleRespondCancellation("APPROVE")}
-              disabled={respondCancelMutation.isPending}
-              className="px-4 py-2 rounded-full bg-accent-red/20 border border-accent-red/40 text-accent-red-alt text-[13px] font-semibold hover:bg-accent-red/30 transition-colors"
+              disabled={isRespondingCancel}
+              className="px-4 py-2 rounded-full bg-accent-red/20 border border-accent-red/40 text-accent-red-alt text-[13px] font-semibold hover:bg-accent-red/30 transition-colors disabled:opacity-50"
             >
               Approve Cancel
             </button>
@@ -234,8 +263,8 @@ const AgreementCard = ({
         {requestedByMe && (
           <button 
             onClick={() => handleRespondCancellation("DECLINE")} // Declining own request acts as withdrawal
-            disabled={respondCancelMutation.isPending}
-            className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors"
+            disabled={isRespondingCancel}
+            className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors disabled:opacity-50"
           >
             Withdraw Request
           </button>
@@ -299,7 +328,7 @@ const AgreementCard = ({
           {/* Owner actions — only for non-signed agreements */}
           <div className="flex items-center gap-2 mt-1">
             {/* Edit is only for Owner before anyone signs */}
-            {isOwner && !hasSignatures && !isCancelled && (
+            {isOwner && !hasSignatures && !isCancelled && !isExpired && (
               <button
                 onClick={() => onEdit(agreement)}
                 className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/15 text-white/70 hover:bg-white/10 hover:text-white transition-colors group"
@@ -315,21 +344,21 @@ const AgreementCard = ({
             )}
 
             {/* If unsigned, owner can Delete directly. If signed, parties must Request Cancellation */}
-            {isOwner && !hasSignatures && !isCancelled && (
+            {isOwner && (isCancelled || isExpired || !hasSignatures) && (
               <DeleteButton
                 onDelete={() => onDelete(agreement.id)}
                 isPending={isDeleting}
               />
             )}
 
-            {isParty && hasSignatures && !isCancelled && !isCancellationPending && (
+            {isParty && hasSignatures && !isCancelled && !isExpired && !isCancellationPending && (
               <button
                 onClick={() => onRequestCancel(agreement.id)}
                 className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent-red/10 border border-accent-red/20 text-accent-red-alt hover:bg-accent-red/20 transition-colors group"
               >
                 <FiTrash2 size={14} className="group-hover:scale-110 transition-transform" />
                 <span className="font-raleway font-medium text-[13px]">
-                  {requestCancelMutation.isPending ? "Requesting..." : "Cancel Agreement"}
+                  Cancel Agreement
                 </span>
               </button>
             )}
@@ -409,6 +438,19 @@ const AgreementCard = ({
               </span>
             )}
           </div>
+          {agreement.rawSignatures.length > 0 && (
+            <div className="flex flex-col gap-2 border-b border-white/10 pb-4 mb-2">
+              <span className="font-raleway font-semibold text-[13px] text-white/60 uppercase tracking-wider">Signatures</span>
+              {agreement.rawSignatures.map((s: any) => (
+                <div key={s.id || s.userId} className="flex items-center justify-between gap-4 text-[14px] font-raleway">
+                  <span className="text-white">{s.legalName}</span>
+                  <span className="text-white/60">
+                    {s.royaltyShare != null ? `Accepted ${Number(s.royaltyShare)}% royalty share` : "No royalties on this project"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           {agreement.contentPreview.map((paragraph: string, index: number) => (
             <p
               key={index}
@@ -446,6 +488,11 @@ export default function AgreementsOverviewPage() {
     undefined;
 
   const projectId = activeProject?.id || "";
+  const ownerId: string | undefined = activeProject?.ownerId || activeProject?.owner?.id;
+
+  const { useProjectRoyalties } = useRoyalties();
+  const { data: royalties } = useProjectRoyalties(projectId);
+  const royaltyBlocker = getRoyaltySigningBlocker({ royalties, userId: user?.id, ownerId });
 
   const {
     useProjectAgreements,
@@ -471,7 +518,7 @@ export default function AgreementsOverviewPage() {
     time: string;
   } | null>(null);
 
-  const requestCancelMutation = useRequestCancellation();   
+  const requestCancelMutation = useRequestCancellation();
   const respondCancelMutation = useRespondToCancellation();
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -518,7 +565,8 @@ export default function AgreementsOverviewPage() {
       });
       setFlowState("success");
     } catch (err) {
-      console.error("Failed to sign agreement:", err);
+      // The friendly error toast is shown by the mutation; close the dialog so it isn't hidden behind it.
+      setFlowState("idle");
     }
   };
 
@@ -533,8 +581,8 @@ export default function AgreementsOverviewPage() {
     try {
       await requestCancelMutation.mutateAsync({ agreementId: cancelModalState.agreementId });
       setCancelModalState({ isOpen: false, agreementId: null });
-    } catch (error) {
-      console.error("Failed to request cancellation:", error);
+    } catch {
+      setCancelModalState({ isOpen: false, agreementId: null });
     }
   };
 
@@ -563,9 +611,25 @@ export default function AgreementsOverviewPage() {
     }
   };
 
-  const agreementsList = apiAgreements.map((agreement) => {
-    const totalSignatories = activeProject?.collaborators?.length || 1;
-    const completedSignatories = agreement.signatures?.length || 0;
+  const requiredSignerIds = useMemo(
+    () => getRequiredSignerIds(ownerId, (activeProject?.collaborators as any[]) || []),
+    [ownerId, activeProject?.collaborators],
+  );
+
+  // Owner view: collaborators who can't sign yet because they haven't accepted their royalty terms
+  const awaitingRoyaltyNames = useMemo(() => {
+    if (!isOwner || !royalties?.pendingAcceptanceFrom?.length) return [];
+    return royalties.pendingAcceptanceFrom.map((id) => {
+      const c: any = (activeProject?.collaborators as any[])?.find((x) => (x.userId || x.user?.id) === id);
+      return c?.user?.displayName || c?.user?.legalName || c?.user?.email?.split("@")[0] || "A collaborator";
+    });
+  }, [isOwner, royalties?.pendingAcceptanceFrom, activeProject?.collaborators]);
+
+  const agreementsList = (apiAgreements as any[]).map((agreement) => {
+    const totalSignatories = requiredSignerIds.length || 1;
+    const completedSignatories = new Set(
+      (agreement.signatures || []).map((s: any) => s.userId).filter((id: string) => requiredSignerIds.includes(id)),
+    ).size;
 
     return {
       id: agreement.id,
@@ -576,9 +640,9 @@ export default function AgreementsOverviewPage() {
         day: "numeric",
         year: "numeric",
       }),
-      collaboratorsCount: activeProject?.collaborators?.length || 0,
+      collaboratorsCount: requiredSignerIds.length,
       collaborators:
-        activeProject?.collaborators?.map((c) => ({
+        activeProject?.collaborators?.filter((c: any) => requiredSignerIds.includes(c.userId || c.user?.id)).map((c) => ({
           id: c.userId,
           name:
             c.user?.displayName ||
@@ -599,7 +663,8 @@ export default function AgreementsOverviewPage() {
       status: agreement.status,
       rawSignatures: agreement.signatures || [],
       ownerId: activeProject?.ownerId || activeProject?.owner?.id, 
-      cancellation: agreement.cancellation || null,
+      cancellation: getCancellationState(agreement, ownerId),
+      cancellationApprovals: agreement.cancellationApprovals,
     };
   });
 
@@ -626,6 +691,20 @@ export default function AgreementsOverviewPage() {
                 New Agreement
               </span>
             </Button>
+          </div>
+        )}
+
+        {awaitingRoyaltyNames.length > 0 && agreementsList.length > 0 && (
+          <div className="w-full bg-accent-yellow/10 border border-accent-yellow/30 rounded-2xl p-4 flex items-start gap-3">
+            <FiAlertCircle className="text-accent-yellow shrink-0 mt-0.5" size={18} />
+            <div className="flex flex-col gap-1 font-raleway text-[13px] text-white/80">
+              <span>
+                Waiting on royalty terms from {awaitingRoyaltyNames.join(", ")}. They can&apos;t sign until they accept their share.
+              </span>
+              <Link href="/workspace/royalties" className="text-accent-yellow font-semibold hover:underline w-max">
+                View royalties
+              </Link>
+            </div>
           </div>
         )}
 
@@ -659,6 +738,7 @@ export default function AgreementsOverviewPage() {
                 onRequestCancel={(id) => setCancelModalState({ isOpen: true, agreementId: id })}
                 onRespondCancel={(id, decision) => respondCancelMutation.mutate({ agreementId: id, decision })}
                 isRespondingCancel={respondCancelMutation.isPending}
+                royaltyBlocker={royaltyBlocker}
               />
             ))}
           </div>

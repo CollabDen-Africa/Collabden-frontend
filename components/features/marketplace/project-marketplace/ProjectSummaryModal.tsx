@@ -37,12 +37,12 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
   if (!isOpen || !project) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a1a]/75 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
       {/* Modal Container */}
-      <div className="flex flex-col w-full max-w-2xl bg-[#141414] border border-border-muted/40 rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[90vh]">
+      <div className="flex flex-col w-full max-w-2xl bg-card-glass-bg border border-border-muted/40 rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[90vh]">
         
         {/* Header Section */}
-        <div className="relative w-full bg-black/40 border-b border-border-muted/30 p-6 sm:p-8">
+        <div className="relative w-full bg-card-glass-bg border-b border-border-muted/30 p-6 sm:p-8">
           {project.image && (
             <div className="absolute inset-0 z-0 opacity-20">
               <Image src={project.image} alt={project.title} fill className="object-cover" />
@@ -96,7 +96,7 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
         <div className="flex flex-col p-6 sm:p-8 gap-6 overflow-y-auto">
           
           {/* Overview Summary Box */}
-          <div className="flex flex-col gap-3 bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="flex flex-col gap-3 bg-card-glass-dark border border-white/10 rounded-2xl p-5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">Project Overview</h3>
             <p className="text-sm text-text-muted leading-relaxed whitespace-pre-line">
               {project.description}
@@ -119,28 +119,28 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
 
           {/* Key Metrics / Highlights */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="flex flex-col bg-white/5 border border-white/10 p-4 rounded-xl">
+            <div className="flex flex-col bg-card-glass-dark border border-white/10 p-4 rounded-xl">
               <span className="text-[11px] font-semibold text-white/40 uppercase tracking-wider flex items-center gap-1">
                 <HiOutlineCurrencyDollar size={14} /> Compensation
               </span>
               <span className="text-sm font-bold text-white mt-1.5">{project.compensation}</span>
             </div>
 
-            <div className="flex flex-col bg-white/5 border border-white/10 p-4 rounded-xl">
+            <div className="flex flex-col bg-card-glass-dark border border-white/10 p-4 rounded-xl">
               <span className="text-[11px] font-semibold text-white/40 uppercase tracking-wider flex items-center gap-1">
                 <HiOutlineClock size={14} /> Duration
               </span>
               <span className="text-sm font-bold text-white mt-1.5">{project.duration}</span>
             </div>
 
-            <div className="flex flex-col bg-white/5 border border-white/10 p-4 rounded-xl">
+            <div className="flex flex-col bg-card-glass-dark border border-white/10 p-4 rounded-xl">
               <span className="text-[11px] font-semibold text-white/40 uppercase tracking-wider flex items-center gap-1">
                 <HiOutlineClock size={14} /> Deadline
               </span>
               <span className="text-sm font-bold text-white mt-1.5">{project.deadline}</span>
             </div>
 
-            <div className="flex flex-col bg-white/5 border border-white/10 p-4 rounded-xl">
+            <div className="flex flex-col bg-card-glass-dark border border-white/10 p-4 rounded-xl">
               <span className="text-[11px] font-semibold text-white/40 uppercase tracking-wider flex items-center gap-1">
                 <HiOutlineUserGroup size={14} /> Applicants
               </span>
@@ -149,7 +149,7 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
           </div>
 
           {/* Creator & Team Overview */}
-          <div className="flex flex-col gap-3 bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="flex flex-col gap-3 bg-card-glass-dark border border-white/10 rounded-2xl p-5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">Project Lead</h3>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">

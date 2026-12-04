@@ -61,7 +61,7 @@ export default function VoiceNotePlayer({
   const barBg = isLight ? "bg-slate-200" : "bg-white/15";
   const barFill = isLight ? "bg-[#204F99]" : "bg-primary-green";
   const btnBg = isLight ? "bg-[#204F99] text-white" : "bg-primary-green text-white";
-  const textMuted = isLight ? "text-slate-500" : "text-white/60";
+  const textMuted = isLight ? "text-slate-500" : "text-white/75";
   const speedChipBg = isLight
     ? "bg-[#204F99]/10 text-[#204F99] hover:bg-[#204F99]/20"
     : "bg-white/10 text-white/80 hover:bg-white/20";

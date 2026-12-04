@@ -10,11 +10,11 @@ import WorkspaceSidebar from "@/components/features/workspace/WorkspaceSidebar";
 
 import Link from "next/link";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { HiOutlineChevronDown } from "react-icons/hi";
 
-import { FiBell, FiSettings, FiClock } from "react-icons/fi";
+import { FiBell, FiSettings, FiClock, FiArrowLeft } from "react-icons/fi";
 
 import ActivityPanel from "@/components/features/workspace/ActivityPanel";
 
@@ -48,6 +48,8 @@ const TABS = [
 
   { name: "Agreements", path: "/workspace/agreements" },
 
+   { name: "Royalties", path: "/workspace/royalties" },
+
   { name: "Payment", path: "/workspace/payment" },
 
 ];
@@ -58,6 +60,18 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   const pathname = usePathname();
 
+  const router = useRouter();
+
+  // Mobile back: go to the previous page, or the dashboard if this page was opened directly
+
+  const handleBack = () => {
+
+    if (typeof window !== "undefined" && window.history.length > 1) router.back();
+
+    else router.push("/dashboard");
+
+  };
+
   const [activeProject, setActiveProject] = useState("");
 
   //Panel States
@@ -67,6 +81,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const [isUpdatesOpen, setIsUpdatesOpen] = useState(false);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const [settingsTab, setSettingsTab] = useState<string | null>(null);
+
+  // ?settings=<tab> deep link (e.g. notifications -> Settings > Applications)
+
+  const settingsDeepLinkRef = useRef<string | null>(null);
 
   const { user } = useAuth();
 
@@ -186,6 +206,50 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
     );
 
+  // Open Settings on the requested tab once we know the user owns the project
+
+  useEffect(() => {
+
+    if (typeof window === "undefined") return;
+
+    if (settingsDeepLinkRef.current === null) {
+
+      const tab = new URLSearchParams(window.location.search).get("settings");
+
+      settingsDeepLinkRef.current = tab === "applications" ? "app" : tab ? tab : "";
+
+    }
+
+    const wanted = settingsDeepLinkRef.current;
+
+    if (!wanted || !projectDetails || !user?.id) return;
+
+    // Wait until the project from ?projectId= is the one loaded
+
+    const urlPid = new URLSearchParams(window.location.search).get("projectId");
+
+    if (urlPid && projectDetails.id !== urlPid) return;
+
+    settingsDeepLinkRef.current = "";
+
+    if (isOwner) {
+
+      setSettingsTab(wanted);
+
+      setIsSettingsOpen(true);
+
+    }
+
+    // Clean the URL so a refresh doesn't re-open it
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.delete("settings");
+
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+
+  }, [projectDetails, user?.id, isOwner]);
+
 
 
   // Dynamic collaborators list for header stack
@@ -290,6 +354,30 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
 
 
+        {/* Mobile Back Button */}
+
+        <div className="md:hidden flex items-center mb-3 w-full">
+
+          <button
+
+            type="button"
+
+            onClick={handleBack}
+
+            aria-label="Go back"
+
+            className="flex items-center gap-2 pl-2 pr-4 py-2 rounded-full bg-white/10 border border-white/10 text-white font-sans font-medium text-[14px] hover:bg-white/15 transition-colors"
+
+          >
+
+            <FiArrowLeft size={18} />
+
+            Back
+
+          </button>
+
+        </div>
+
         {/* Mobile Project Selector */}
 
         <div className="md:hidden flex flex-col gap-2 mb-4 w-full relative z-20">
@@ -310,7 +398,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
               {sidebarProjects.map((project) => (
 
-                <option key={project} value={project} className="bg-[#121A1F] text-white">
+                <option key={project} value={project} className="bg-popover text-white">
 
                   {project}
 
@@ -400,7 +488,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
         {/* Navigation Tabs */}
 
-        <div className="w-full overflow-x-auto custom-scrollbar border-b border-white/10 mb-6 sm:mb-8">
+        <div className="w-full overflow-x-auto overflow-y-hidden custom-scrollbar border-b border-white/10 mb-6 sm:mb-8">
 
           <nav className="flex flex-nowrap items-center gap-6 sm:gap-12 pb-2 w-max px-1">
 
@@ -474,9 +562,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
             isOpen={isSettingsOpen}
 
-            onClose={() => setIsSettingsOpen(false)}
+            onClose={() => { setIsSettingsOpen(false); setSettingsTab(null); }}
 
             project={projectDetails || selectedProject || undefined}
+
+            initialTab={settingsTab}
 
           />
 
@@ -488,7 +578,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
        {/* Right Toolbar */}
 
-      <aside className="fixed bottom-0 left-0 w-full h-20 bg-[#121A1F]/95 backdrop-blur-md border-t border-white/10 flex flex-row items-center justify-around pb-safe z-80 xl:relative xl:bottom-auto xl:left-auto xl:w-15 xl:h-auto xl:bg-transparent xl:border-none xl:flex-col xl:justify-start xl:gap-8 xl:pt-55 xl:shrink-0 xl:z-auto">
+      <aside className="fixed bottom-0 left-0 w-full h-20 bg-card-glass-dark backdrop-blur-md border-t border-white/10 flex flex-row items-center justify-around pb-safe z-80 xl:relative xl:bottom-auto xl:left-auto xl:w-15 xl:h-auto xl:bg-transparent xl:border-none xl:flex-col xl:justify-start xl:gap-8 xl:pt-55 xl:shrink-0 xl:z-auto">
 
 
 

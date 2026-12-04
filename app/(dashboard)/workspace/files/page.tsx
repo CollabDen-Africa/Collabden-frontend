@@ -192,7 +192,7 @@ const confirmDelete = async () => {
               ? `Uploading ${uploadingCount} file${uploadingCount === 1 ? "" : "s"}…`
               : "Drag and drop files here, or click to browse"}
           </span>
-          <span className="font-sans font-medium text-[14px] leading-[16px] text-white/60">
+          <span className="font-sans font-medium text-[14px] leading-4 text-white/60">
             WAV, MP3, FLAC, MIDI, PDF up to 50MB
           </span>
         </div>
@@ -201,7 +201,7 @@ const confirmDelete = async () => {
       {actionError && (
         <div
           role="alert"
-          className="fixed right-5 top-5 lg:top-20 z-100 flex items-center gap-3 rounded-2xl border border-red-400/40 bg-[#251515] px-4 py-3 text-sm text-red-200 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
+          className="fixed right-5 top-5 lg:top-20 z-100 flex items-center gap-3 rounded-2xl border border-red-400/40 bg-popover px-4 py-3 text-sm text-red-200 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500/20 text-red-400 font-bold">
             !
@@ -213,9 +213,9 @@ const confirmDelete = async () => {
       {actionSuccess && (
         <div
           role="status"
-          className="fixed right-5 top-5 z-100 flex items-center gap-3 rounded-2xl border border-primary-green/40 bg-[#15251e] px-4 py-3 text-sm text-white shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
+          className="fixed right-5 top-5 z-100 flex items-center gap-3 rounded-2xl border border-primary-green/40 bg-popover px-4 py-3 text-sm text-white shadow-xl animate-in fade-in slide-in-from-top-2 duration-200"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-green text-[#15251e]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-green text-foreground">
             <HiCheck size={16} />
           </span>
           <span>{actionSuccess}</span>
@@ -223,7 +223,7 @@ const confirmDelete = async () => {
       )}
 
       {/* File List Table */}
-      <section className="w-full bg-black/10 rounded-[30px] p-6 lg:p-[40px_32px] flex flex-col gap-6 overflow-hidden">
+      <section className="w-full bg-card-glass-bg rounded-[30px] p-6 lg:p-[40px_32px] flex flex-col gap-6 overflow-hidden">
         
         {/* Table Header */}
         <div className="hidden md:grid grid-cols-12 gap-4 w-full border-b border-white/5 pb-4">

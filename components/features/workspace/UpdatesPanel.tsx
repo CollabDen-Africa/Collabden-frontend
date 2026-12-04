@@ -110,7 +110,7 @@ export default function UpdatesPanel({ isOpen, onClose }: UpdatesPanelProps) {
         onClick={onClose}
       />
 
-      <aside className="fixed inset-y-0 right-0 z-[100] w-[85vw] sm:w-80.5 bg-[#162026] border-l border-white/10 p-[26px_17px] shadow-2xl animate-in slide-in-from-right-8 duration-300 flex flex-col shrink-0 lg:sticky lg:top-6 lg:inset-auto lg:z-auto lg:w-80.5 lg:h-auto lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto lg:bg-white/10 lg:border-none lg:rounded-[30px] lg:shadow-none custom-scrollbar">
+      <aside className="fixed inset-y-0 right-0 z-[100] w-[85vw] sm:w-80.5 bg-card-glass-dark border-l border-white/10 p-[26px_17px] shadow-2xl animate-in slide-in-from-right-8 duration-300 flex flex-col shrink-0 lg:sticky lg:top-6 lg:inset-auto lg:z-auto lg:w-80.5 lg:h-auto lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto lg:border-none lg:rounded-[30px] lg:shadow-none custom-scrollbar">
         
         <div className="flex lg:hidden justify-between items-center mb-4 px-2 shrink-0">
           <h2 className="font-sans font-semibold text-[18px] text-white">Updates</h2>
@@ -146,7 +146,7 @@ export default function UpdatesPanel({ isOpen, onClose }: UpdatesPanelProps) {
               const isAnyProcessing = isAccepting || isDeclining;
 
               return (
-                <div key={update.id} className="w-full bg-[#D7D7D7]/10 rounded-[20px] p-3 sm:p-4 flex flex-col gap-3 relative animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div key={update.id} className="w-full bg-card-glass-bg rounded-[20px] p-3 sm:p-4 flex flex-col gap-3 relative animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {update.isUnread && (
                     <div className="absolute top-4 right-4 w-1.5 h-1.5 rounded-full bg-primary-green" />
                   )}
@@ -164,13 +164,13 @@ export default function UpdatesPanel({ isOpen, onClose }: UpdatesPanelProps) {
                       )}
                     </div>
 
-                    <p className="font-sans font-bold text-[12px] leading-[14px] text-white wrap-break-word min-w-0">
+                    <p className="font-sans font-bold text-[12px] leading-3.5 text-white wrap-break-word min-w-0">
                       {update.text}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between w-full mt-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 px-7">
                       {update.type === "request" && (
                         <>
                           <button 

@@ -11,7 +11,10 @@ export default function ProfileCompletion({
   percentage = 0,
     suggestion = "Complete your profile to help collaborators find you.",
     onEdit,
-  }: ProfileCompletionProps) {
+}: ProfileCompletionProps) {
+
+  // Fully complete: the banner has done its job, so hide it
+    if (percentage >= 100) return null;
     
     // Math for the Circular Progress Ring
   const radius = 20.11;

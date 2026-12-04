@@ -7,6 +7,7 @@ import { FiSearch } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import { useConnections } from "@/hooks/connections/useConnections";
+import { EndorsePersonDialog } from "@/components/features/profile/EndorsementModals";
 
 type SortMode = "az" | "za";
 
@@ -26,6 +27,7 @@ export default function ConnectionsPage() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("az");
+  const [endorseTarget, setEndorseTarget] = useState<{ id: string; name: string; skills?: string[] } | null>(null);
 
   const { useUserConnections, usePendingRequests, useRespondToConnectionRequest } = useConnections();
   const { data: connections = [], isLoading: areConnectionsLoading } = useUserConnections();
@@ -61,7 +63,7 @@ export default function ConnectionsPage() {
   }, [connections, searchQuery, sortMode]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 pb-10 pt-4">
+    <div className="mx-auto flex w-full max-w-300 flex-col gap-6 pb-10 pt-4">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -83,7 +85,7 @@ export default function ConnectionsPage() {
 
       {/* Pending requests — only shown when there are any, or during initial load */}
       {(isLoading || pendingRequests.length > 0) && (
-        <section className="rounded-[24px] border border-foreground/10 bg-foreground/10 p-5 backdrop-blur-md sm:p-6">
+        <section className="rounded-3xl border border-glass-border bg-glass-bg p-5 backdrop-blur-md sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-green/20 text-primary-green">
@@ -91,7 +93,7 @@ export default function ConnectionsPage() {
               </div>
               <div>
                 <h2 className="font-sans text-[16px] font-semibold text-foreground">Connection requests</h2>
-                <p className="font-sans text-[13px] text-foreground/60">Review invitations waiting for your response.</p>
+                <p className="font-sans text-[13px] text-text-muted-theme">Review invitations waiting for your response.</p>
               </div>
             </div>
             {pendingRequests.length > 0 && (
@@ -106,7 +108,7 @@ export default function ConnectionsPage() {
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground/20 border-t-primary-green" />
             </div>
           ) : (
-            <div className="flex max-h-[280px] flex-col gap-2 overflow-y-auto pr-1">
+            <div className="flex max-h-70 flex-col gap-2 overflow-y-auto pr-1">
               {pendingRequests.map((request) => {
                 const sender = request.sender;
                 const name = sender
@@ -117,7 +119,7 @@ export default function ConnectionsPage() {
                 return (
                   <div
                     key={request.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-foreground/10 bg-background/40 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3"
+                    className="flex flex-col gap-3 rounded-2xl border border-glass-border bg-card-glass-dark p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {profileHref ? (
@@ -171,7 +173,7 @@ export default function ConnectionsPage() {
       )}
 
       {/* Your connections */}
-      <section className="rounded-[24px] border border-foreground/10 bg-foreground/10 p-5 backdrop-blur-md sm:p-6">
+      <section className="rounded-3xl border border-glass-border bg-glass-bg p-5 backdrop-blur-md sm:p-6">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-baseline gap-3">
             <h2 className="font-sans text-[16px] font-semibold text-foreground">Your connections</h2>
@@ -182,7 +184,7 @@ export default function ConnectionsPage() {
 
           {connections.length > 0 && (
             <div className="flex items-center gap-2">
-              <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-foreground/10 bg-background/40 px-4 focus-within:border-primary-green/70 sm:w-64 sm:flex-initial">
+              <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-glass-border bg-card-glass-dark px-4 focus-within:border-primary-green/70 sm:w-64 sm:flex-initial">
                 <FiSearch size={14} className="shrink-0 text-foreground/40" />
                 <input
                   type="text"
@@ -195,7 +197,7 @@ export default function ConnectionsPage() {
               <button
                 type="button"
                 onClick={() => setSortMode((prev) => (prev === "az" ? "za" : "az"))}
-                className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-foreground/10 bg-background/40 px-3 text-[12px] font-semibold text-foreground/70 transition-colors hover:border-primary-green/50 hover:text-foreground"
+                className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-glass-border bg-card-glass-dark px-3 text-[12px] font-semibold text-foreground/70 transition-colors hover:border-primary-green/50 hover:text-foreground"
                 title="Toggle sort order"
               >
                 {sortMode === "az" ? "A–Z" : "Z–A"}
@@ -206,21 +208,21 @@ export default function ConnectionsPage() {
 
         {!isLoading && connections.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-foreground/15 px-5 py-10 text-center">
-            <p className="text-sm text-foreground/55">Your accepted connections will appear here.</p>
+            <p className="text-sm text-text-muted-theme">Your accepted connections will appear here.</p>
             <Link href="/marketplace" className="mt-3 inline-block text-sm font-semibold text-primary-green hover:underline">
               Browse the marketplace
             </Link>
           </div>
         ) : isLoading ? (
           <div className="flex justify-center py-10">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground/20 border-t-primary-green" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-glass-border border-t-primary-green" />
           </div>
         ) : filteredConnections.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-foreground/15 px-5 py-8 text-center text-sm text-foreground/55">
+          <p className="rounded-2xl border border-dashed border-glass-border px-5 py-8 text-center text-sm text-foreground/55">
             No connections match &quot;{searchQuery}&quot;.
           </p>
         ) : (
-          <div className="max-h-[560px] overflow-y-auto rounded-2xl border border-foreground/10 bg-background/30">
+          <div className="max-h-140 overflow-y-auto rounded-2xl border border-glass-border bg-card-glass-dark">
             <ul className="divide-y divide-foreground/5">
               {filteredConnections.map((connection) => {
                 const name = displayNameFor(connection);
@@ -250,6 +252,21 @@ export default function ConnectionsPage() {
                     >
                       Message
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEndorseTarget({
+                          id: connection.id,
+                          name,
+                          skills: Array.isArray((connection as any).skills)
+                            ? (connection as any).skills.filter((s: unknown): s is string => typeof s === "string")
+                            : [],
+                        })
+                      }
+                      className="rounded-full border border-foreground/10 bg-background/60 px-3 py-1.5 text-[12px] font-semibold text-foreground/70 opacity-0 transition-all hover:border-primary-green/60 hover:text-primary-green group-hover:opacity-100 focus:opacity-100"
+                    >
+                      Endorse
+                    </button>
                   </li>
                 );
               })}
@@ -263,6 +280,9 @@ export default function ConnectionsPage() {
           </p>
         )}
       </section>
+
+      {/* Checks you've shared a project with them before letting you endorse */}
+      <EndorsePersonDialog target={endorseTarget} onClose={() => setEndorseTarget(null)} />
     </div>
   );
 }

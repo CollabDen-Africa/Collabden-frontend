@@ -45,11 +45,11 @@ export default function ActiveProjectsPanel({
     );
   
   return (
-    <section className="flex flex-col gap-4 w-full max-w-171">
+    <section className="flex flex-col gap-4 w-full">
       
       {/* Header */}
       <div className="relative flex justify-between items-center w-full mb-2">
-        <h2 className="font-bold text-[23px] text-foreground leading-none">
+        <h2 className="font-bold tracking-tight text-[23px] text-foreground leading-none">
           Active Projects
         </h2>
         
@@ -80,7 +80,7 @@ export default function ActiveProjectsPanel({
       
       {/* List Wrapper or Empty State */}
       {hasProjects ? (
-        <div className="flex flex-col gap-4 w-full max-w-167.5 bg-black/10 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md rounded-[30px] p-5 lg:p-8">
+        <div className="flex flex-col gap-4 w-full bg-black/10 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md rounded-[30px] p-5 lg:p-8">
             {projects.map((project) => (
               <ProjectCard key={project.id} {...project} />
                 ))}

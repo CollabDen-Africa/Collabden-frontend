@@ -64,7 +64,7 @@ export default function ProfileMenu({ user }) {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-3 w-56 bg-black/30 border-[1.1px] border-white/10 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.55)] backdrop-blur-md flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 z-999 transform-gpu backface-hidden">
+        <div className="absolute right-0 top-full mt-3 w-56 bg-popover border-[1.1px] border-white/10 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.55)] backdrop-blur-md flex flex-col animate-in fade-in slide-in-from-top-2 duration-200 z-999 transform-gpu backface-hidden">
           
           {/* User Info Section */}
           <div className="p-[14px_16px] border-b-[1.1px] border-white/5 flex items-center gap-3">
@@ -112,7 +112,7 @@ export default function ProfileMenu({ user }) {
           <div className="p-1.5 border-t-[1.1px] border-white/5">
             <button 
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 p-[10px_12px] rounded-[14px] hover:bg-primary-white/10 transition-colors group"
+              className="w-full flex items-center gap-3 p-[10px_12px] rounded-[14px] hover:bg-accent-red/10 transition-colors group"
             >
               <FiLogOut size={16} className="text-accent-red group-hover:text-red-400 transition-colors" />
               <span className="font-raleway font-medium text-[14px] leading-5 text-accent-red group-hover:text-red-400 transition-colors">

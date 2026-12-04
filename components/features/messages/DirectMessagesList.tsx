@@ -88,11 +88,11 @@ export default function DirectMessagesList({
 }: DirectMessagesListProps) {
   return (
     <div
-      className={`flex flex-col bg-[#1A2328]/90 border border-white/10 rounded-[32px] p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden transition-all duration-300 w-full ${className}`}
+      className={`flex flex-col bg-card-glass-dark border border-white/10 rounded-4xl p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden transition-all duration-300 w-full ${className}`}
     >
    
       <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4 gap-4 shrink-0">
-        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto custom-scrollbar flex-1 pr-2">
+        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto custom-scrollbar flex-1 pr-2 pb-2">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -100,12 +100,12 @@ export default function DirectMessagesList({
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`pb-1 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap relative cursor-pointer ${
-                  isActive ? "text-white" : "text-white/40 hover:text-white/70"
+                  isActive ? "text-white" : "text-text-muted-theme hover:text-foreground"
                 }`}
               >
                 {tab.label}
                 {isActive && (
-                  <span className="absolute bottom-[-13px] left-0 right-0 h-[2.5px] bg-primary-green rounded-full shadow-sm" />
+                  <span className="absolute bottom-1 left-0 right-0 h-[2.5px] bg-primary-green rounded-full shadow-sm" />
                 )}
               </button>
             );
@@ -116,7 +116,7 @@ export default function DirectMessagesList({
         {onCreateMessage && (
           <button
             onClick={onCreateMessage}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-green/20 hover:bg-primary-green text-primary-green hover:text-white text-xs font-bold rounded-full transition-all shrink-0 active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-green/20 hover:bg-primary-green text-primary-green theme-light:text-[#2A6014]! hover:text-white text-xs font-bold rounded-full transition-all shrink-0 active:scale-95 cursor-pointer"
             title="Start new conversation"
           >
             <FiPlus size={14} />
@@ -127,14 +127,14 @@ export default function DirectMessagesList({
 
  
       {activeTab !== "Requests" && (
-        <div className="w-full bg-[#131A1F]/70 border border-white/10 rounded-full flex items-center px-4 py-2.5 mb-4 focus-within:border-primary-green/80 transition-colors shadow-inner shrink-0">
-          <FiSearch className="text-white/40 shrink-0" size={15} />
+        <div className="w-full bg-card-glass-dark border border-white/10 rounded-full flex items-center px-4 py-2.5 mb-4 focus-within:border-primary-green/80 transition-colors shadow-inner shrink-0">
+          <FiSearch className="text-text-muted-theme shrink-0" size={15} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search messages..."
-            className="flex-1 ml-2.5 bg-transparent border-none outline-none text-xs sm:text-sm font-medium text-white placeholder:text-white/40 min-w-0"
+            className="flex-1 ml-2.5 bg-transparent border-none outline-none text-xs sm:text-sm font-medium text-white placeholder:text-text-muted-theme min-w-0"
           />
         </div>
       )}
@@ -144,11 +144,11 @@ export default function DirectMessagesList({
         {isLoading ? (
           <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3">
             <div className="w-6 h-6 border-2 border-white/20 border-t-primary-green rounded-full animate-spin" />
-            <span className="text-xs text-white/40">Loading messages...</span>
+            <span className="text-xs text-text-muted-theme">Loading messages...</span>
           </div>
         ) : activeTab === "Requests" ? (
           receivedRequests.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-16 text-xs text-white/40">
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-16 text-xs text-text-muted-theme">
               No pending message requests
             </div>
           ) : (
@@ -179,7 +179,7 @@ export default function DirectMessagesList({
                         req.sender?.email?.split("@")[0] ||
                         "Collaborator"}
                     </span>
-                    <span className="text-[11px] text-white/40 truncate">
+                    <span className="text-[11px] text-text-muted-theme truncate">
                       {req.sender?.email}
                     </span>
                   </div>
@@ -193,7 +193,7 @@ export default function DirectMessagesList({
                       onRespondRequest && onRespondRequest(req.id, "ACCEPTED")
                     }
                     disabled={isRespondingRequest}
-                    className="flex-1 py-1.5 bg-primary-green hover:bg-[#16A34A] text-white font-semibold rounded-full text-xs transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+                    className="flex-1 py-1.5 bg-primary-green hover:bg-accent-green-success text-white font-semibold rounded-full text-xs transition-all disabled:opacity-50 cursor-pointer shadow-sm"
                   >
                     Accept
                   </button>
@@ -215,7 +215,7 @@ export default function DirectMessagesList({
             <p className="text-sm font-semibold text-white/80">
               {searchQuery ? "No conversations matching your search" : "No messages yet"}
             </p>
-            <p className="text-xs text-white/40 mt-1 max-w-xs">
+            <p className="text-xs text-text-muted-theme mt-1 max-w-xs">
               {searchQuery ? "Try searching for another user or message" : "Connect with collaborators on CollabDen to start chatting."}
             </p>
           </div>
@@ -304,8 +304,8 @@ function DirectMessageRow({
       }}
       className={`group relative flex items-center justify-between p-3 sm:p-3.5 rounded-[20px] transition-all border text-left cursor-pointer w-full shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-green/60 ${
         isSelected
-          ? "bg-[#283238] border-white/15 shadow-md"
-          : "bg-[#20272B] hover:bg-[#252E34] border-transparent hover:border-white/10"
+          ? "bg-card-glass-dark border-primary-green/50 shadow-md"
+          : "bg-card-glass-bg hover:bg-accent-green-bright/16 border-transparent hover:border-white/10"
       }`}
     >
       <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -341,21 +341,21 @@ function DirectMessageRow({
         </div>
 
         <div className="flex flex-col min-w-0 flex-1">
-          <span className="font-raleway font-bold text-xs sm:text-sm text-white truncate">
+          <span className="font-raleway font-bold text-xs sm:text-sm text-foreground truncate">
             {chat.name}
           </span>
 
           {isTyping ? (
-            <span className="text-[11px] sm:text-xs text-primary-green font-medium mt-0.5 truncate animate-pulse">
+            <span className="text-[11px] sm:text-xs text-primary-green theme-light:text-[#2A6014]! font-medium mt-0.5 truncate animate-pulse">
               ••• typing
             </span>
           ) : chat.isFromMe ? (
-            <div className="flex items-center gap-1.5 mt-0.5 min-w-0 text-[11px] sm:text-xs text-white/60">
+            <div className="flex items-center gap-1.5 mt-0.5 min-w-0 text-[11px] sm:text-xs text-text-muted-theme">
               <DoubleCheckIcon className="text-primary-green shrink-0" />
               <span className="truncate">You: {chat.lastMsg}</span>
             </div>
           ) : (
-            <span className="text-[11px] sm:text-xs text-white/60 mt-0.5 truncate">
+            <span className="text-[11px] sm:text-xs text-text-muted-theme mt-0.5 truncate">
               {chat.lastMsg}
             </span>
           )}
@@ -390,7 +390,7 @@ function DirectMessageRow({
                 <div
                   role="menu"
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-1.5 z-20 min-w-[168px] bg-[#1F282E] border border-white/10 rounded-xl shadow-xl py-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-full mt-1.5 z-20 min-w-[168px] bg-popover border border-white/10 rounded-xl shadow-xl py-1 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
                 >
                   {onArchiveChat && (
                     <button
@@ -425,7 +425,7 @@ function DirectMessageRow({
                         setMenuOpen(false);
                         onDeleteChat(chat.id);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-red-400 theme-light:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
                     >
                       <FiTrash2 size={13} />
                       <span>Delete chat</span>
@@ -444,10 +444,10 @@ function DirectMessageRow({
               className="p-0.5 text-white/50 hover:text-white transition-colors cursor-pointer"
               title="Unpin conversation"
             >
-              <PinIcon className="w-2.5 h-2.5 text-white/50" />
+              <PinIcon className="w-2.5 h-2.5 text-text-muted-theme" />
             </div>
           ) : chat.time ? (
-            <span className="text-[10px] sm:text-[11px] text-white/40 font-medium">
+            <span className="text-[10px] sm:text-[11px] text-text-muted-theme font-medium">
               {chat.time}
             </span>
           ) : null}

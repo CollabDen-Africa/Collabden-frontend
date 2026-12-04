@@ -46,8 +46,8 @@ export default function DashboardSidebar({
   const { logout, isLoading: isAuthLoading } = useAuth();
 
   return (
-    <aside className="w-full h-full relative overflow-visible flex flex-col">
-      <div className="absolute inset-0 bg-black/20 rounded-[30px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md overflow-hidden z-0" />
+    <aside className="w-full h-full min-h-157.5 relative overflow-visible flex flex-col">
+      <div className="absolute inset-0 bg-card-glass-dark rounded-[30px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md overflow-hidden z-0" />
 
       {/* CONTENT LAYER */}
       <div className="relative z-10 flex flex-col justify-between h-full w-full">

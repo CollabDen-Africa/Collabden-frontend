@@ -7,7 +7,7 @@ export function ProjectHeader() {
     <header className="flex flex-row items-center p-2 w-full gap-2">
       <div className="flex-1 min-w-0">
         <div className="relative w-full">
-          <HiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+          <HiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted-theme z-100" />
           <Input 
             type="text" 
             placeholder="Search by project name, genre, skill, owner or key"

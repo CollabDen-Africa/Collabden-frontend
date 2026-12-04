@@ -7,16 +7,16 @@ import Input from "@/components/ui/Input";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useRoyalties } from "@/hooks/escrow/useRoyalties";
 import { getFriendlyMessage } from "@/lib/error-messages";
+import { useAgreements } from "@/hooks/projects/useAgreements";
+import { APPROVAL_LABEL, APPROVAL_PILL, hasSignedLiveAgreement, type RoyaltyApprovalStatus } from "@/lib/royalty-terms";
 
 interface RoyaltySettingsViewProps {
   onBack?: () => void;
 }
 
-
 const NO_SPLITS: any[] = [];
 
-// The owner automatically receives whatever isn't allocated, so they can never hold a share
-// themselves
+// The owner automatically receives whatever isn't allocated, so they can never hold a share themselves
 const isOwnerEntry = (collaborator: any, ownerId?: string) =>
   (collaborator.user?.id || collaborator.userId) === ownerId || collaborator.role === "OWNER";
 
@@ -27,6 +27,10 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
   const { useProjectRoyalties, useUpdateRoyaltySplits } = useRoyalties();
   const { data: royaltyData, isLoading: isFetching, isError: loadFailed, error: loadError } = useProjectRoyalties(projectId);
   const updateMutation = useUpdateRoyaltySplits();
+  const { useProjectAgreements } = useAgreements(projectId);
+  const { data: agreements = [] } = useProjectAgreements();
+  // The backend refuses changes while a live agreement has signatures
+  const locked = hasSignedLiveAgreement(agreements as any[]);
   const [splits, setSplits] = useState<any[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -48,6 +52,8 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
 
     for (const c of collaborators) {
       if (isOwnerEntry(c, ownerId)) continue; // the owner can't be given a share
+      // Pending invitees can't hold a share: the backend only accepts active collaborators
+      if (c.isActive === false) continue;
       const userId = c.userId || c.user?.id;
       if (!userId || seen.has(userId)) continue; // no blank or duplicate rows
       seen.add(userId);
@@ -58,6 +64,7 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
         name: c.user?.displayName || c.user?.legalName || c.user?.email || "Unknown User",
         role: c.role || "Collaborator",
         share: Number(savedSplit?.royaltyShare) || 0, // never NaN
+        approval: (savedSplit?.approvalStatus as RoyaltyApprovalStatus | undefined) ?? null,
       });
     }
 
@@ -83,17 +90,22 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
 
   const handleSave = async () => {
     // Never save while the current splits failed to load: we'd overwrite data we couldn't see
-    if (isOverAllocated || loadFailed) return;
+    if (isOverAllocated || loadFailed || locked) return;
     setSaveError(null);
 
     try {
-      const splitsPayload = splits
-        .filter((s) => s.share > 0 && s.userId !== ownerId) // owner never gets an explicit share
-        .map((s) => ({
-          userId: s.userId,
-          royaltyShare: s.share,
-          role: s.role,
-        }));
+      // Send EVERY active collaborator, including 0% ones. 
+      // If nothing has ever been saved and everyone is at 0%, there are no royalties: send none.
+      const hasSaved = savedSplits.length > 0;
+      const anyShare = splits.some((s) => s.share > 0);
+      const splitsPayload =
+        !hasSaved && !anyShare
+          ? []
+          : splits.map((s) => ({
+              userId: s.userId,
+              royaltyShare: s.share,
+              role: s.role,
+            }));
 
       await updateMutation.mutateAsync({ projectId, splitsData: splitsPayload });
 
@@ -131,7 +143,7 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
           <Button
             variant="primary"
             onClick={handleSave}
-            disabled={updateMutation.isPending || isOverAllocated || isFetching || loadFailed}
+            disabled={updateMutation.isPending || isOverAllocated || isFetching || loadFailed || locked}
             className="w-full sm:w-auto rounded-full px-6 py-3 flex items-center justify-center"
             icon={FiSave}
             iconPosition="left">
@@ -145,6 +157,17 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
             <FiAlertCircle className="text-red-400 shrink-0 mt-0.5" size={18} />
             <span className="font-raleway font-medium text-[14px] text-red-200">
               {getFriendlyMessage(loadError, "royalties.load")} Saving is turned off until the current splits load, so nothing gets overwritten.
+            </span>
+          </div>
+        )}
+
+        {/* Locked while an agreement has signatures */}
+        {locked && (
+          <div className="mb-6 w-full bg-accent-yellow/10 border border-accent-yellow/30 rounded-[20px] p-4 flex items-start gap-3">
+            <FiAlertCircle className="text-accent-yellow shrink-0 mt-0.5" size={18} />
+            <span className="font-raleway font-medium text-[14px] text-white/80">
+              Royalty terms are locked because an agreement on this project has signatures. To change them, cancel that agreement
+              (every party has to consent) from the Agreements tab first.
             </span>
           </div>
         )}
@@ -180,6 +203,11 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
                     <div className="flex flex-col">
                       <h4 className="font-raleway font-bold text-[14px] md:text-[16px] text-white">{collab.name}</h4>
                       <span className="font-raleway font-normal text-[12px] md:text-[13px] text-text-muted">{collab.role}</span>
+                      {collab.approval && (
+                        <span className={`mt-1 w-max px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${APPROVAL_PILL[collab.approval as RoyaltyApprovalStatus]}`}>
+                          {APPROVAL_LABEL[collab.approval as RoyaltyApprovalStatus]}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -189,6 +217,7 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
                       label="Royalty Share (%)"
                       value={collab.share.toString()}
                       onChange={(e) => handleShareChange(collab.userId, e.target.value)}
+                      disabled={locked}
                       variant="glass"
                       className={`font-bold text-left sm:text-center pr-8 ${isOverAllocated ? 'text-red-400 focus:border-red-500 border-red-500/30' : 'text-white'}`}
                     />
@@ -249,6 +278,17 @@ export default function RoyaltySettingsView({ onBack }: RoyaltySettingsViewProps
               </p>
             </div>
             
+            <div className="bg-black/15 border border-white/5 rounded-3xl p-6 flex flex-col backdrop-blur-md">
+              <h4 className="font-raleway font-bold text-[13px] md:text-[14px] text-white mb-1.5 md:mb-2">
+                Collaborator approval
+              </h4>
+              <p className="font-raleway font-normal text-[13px] md:text-[14px] text-text-muted leading-[1.6]">
+                Once royalties are set, every collaborator has to accept their own share before they can sign an agreement on this
+                project. Changing someone&apos;s share or role asks them to accept again. Anyone left at 0% is still asked to
+                accept.
+              </p>
+            </div>
+
             <div className="bg-black/15 border border-white/5 rounded-3xl p-6 flex flex-col backdrop-blur-md">
               <h4 className="font-raleway font-bold text-[13px] md:text-[14px] text-white mb-1.5 md:mb-2">
                 Unallocated Shares

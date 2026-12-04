@@ -29,10 +29,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const variants = {
       // Light background inputs (e.g. login/signup)
       light:
-        "bg-white text-text-main border border-border-muted placeholder:text-text-muted focus:border-primary-green focus:ring-4 focus:ring-primary-green/10",
+        "bg-glass-bg text-text-main border border-border-muted placeholder:text-text-muted focus:border-primary-green focus:ring-4 focus:ring-primary-green/10",
       // Glassmorphic dark background inputs (e.g. project setup, dashboard)
       glass:
-        "bg-white/10 text-white border-2 border-transparent placeholder:text-white/50 hover:border-primary-green focus:border-primary-green focus:bg-white/15",
+        "bg-card-glass-bg text-white border-2 border-transparent placeholder:text-white/50 hover:border-primary-green focus:border-primary-green focus:bg-card-glass-active",
     };
 
     return (

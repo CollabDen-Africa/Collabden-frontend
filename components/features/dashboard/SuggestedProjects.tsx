@@ -21,8 +21,8 @@ export default function SuggestedProjectsPanel({ projects = [] }: { projects?: S
 
   
   return (
-    <section className="flex flex-col gap-[32px] md:gap-[48px] w-full max-w-[615px] bg-black/10 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md rounded-[30px] p-[28px] xl:p-[32px]">
-      <h2 className="font-semibold text-[18px] leading-[21px] text-foreground">
+    <section className="flex flex-col gap-[32px] md:gap-[48px] w-full bg-black/10 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md transition-colors hover:border-white/20 rounded-[30px] p-[28px] xl:p-[32px]">
+      <h2 className="font-semibold tracking-tight text-[18px] leading-[21px] text-foreground">
         Suggested Projects
       </h2>
       

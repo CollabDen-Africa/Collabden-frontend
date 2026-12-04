@@ -22,9 +22,9 @@ export function ApplicationModalStep3({ onClose, onNext, onBack, projectData, ap
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-card-[#1a1a1a]/75 backdrop-blur-lg p-4">
       {/* Modal Container */}
-      <div className="flex flex-col w-full max-w-160.5 bg-white/20 border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
+      <div className="flex flex-col w-full max-w-160.5 bg-card-glass-bg border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
         
         {/* Header Section */}
          <div className="flex flex-col items-start p-[32.1px_37.45px_26.75px] border-b-2 border-border-muted/30 w-full">
@@ -78,7 +78,7 @@ export function ApplicationModalStep3({ onClose, onNext, onBack, projectData, ap
           {/* Drag & Drop Upload Area */}
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center w-full mt-5.25 mb-9.25 p-[47.8px_31.86px] border-2 border-dashed border-border-muted hover:border-primary-green bg-black/15 hover:bg-black/30 rounded-2xl cursor-pointer transition-all group">
+            className="flex flex-col items-center justify-center w-full mt-5.25 mb-9.25 p-[47.8px_31.86px] border-2 border-dashed border-border-muted hover:border-primary-green bg-card-glass-dark hover:bg-card-glass-active rounded-2xl cursor-pointer transition-all group">
 
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
             
@@ -109,7 +109,7 @@ export function ApplicationModalStep3({ onClose, onNext, onBack, projectData, ap
                           if (fileInputRef.current) fileInputRef.current.value = "";
                         }}
                         placeholder="Or paste a link to SoundCloud, Spotify, etc..."
-                        className="w-full bg-black/15 border-2 border-black/5 hover:border-white/10 focus:border-primary-green rounded-2xl p-[14px_20px_14px_48px] text-[15px] text-white placeholder:text-white/30 focus:outline-none transition-all"
+                        className="w-full bg-card-glass-bg border-2 border-black/5 hover:border-white/10 focus:border-primary-green rounded-2xl p-[14px_20px_14px_48px] text-[15px] text-white placeholder:text-white/30 focus:bg-card-glass-active focus:outline-none transition-all"
                       />
                     </div>
 
