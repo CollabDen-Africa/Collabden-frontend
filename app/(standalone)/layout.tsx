@@ -12,7 +12,7 @@ export default function StandaloneLayout({
       <AmbientBackground />
 
       {/* Relative container */}
-      <main className="relative z-10 w-full max-w-[1600px] mx-auto min-h-screen px-4 md:px-8 flex flex-col">
+      <main className="relative z-10 w-full max-w-400 mx-auto min-h-screen px-4 md:px-8 flex flex-col">
         {children}
       </main>
       

@@ -15,7 +15,7 @@ const FILTERS: { key: "all" | ApplicationStage; label: string }[] = [
 ];
 
 /**
- * "My applications" tracker (lives on the dashboard Projects page).
+ * "My applications" tracker
  *  limit          - show only the newest N, with a "Show all" toggle
  *  hideWhenEmpty  - render nothing when the user has no applications (used on the dashboard)
  */

@@ -1,7 +1,7 @@
 import { proxyAxios } from "@/lib/axios";
 import { PROXY_ENDPOINTS } from "@/constants/api-endpoints";
 import type { SubmitEvidencePayload } from "@/types/dispute.types";
-import type { Escrow, EscrowMilestone, EscrowAllocation, ConfigureEscrowPayload, SubmitMilestonePayload } from "@/types/api.types";
+import type { Escrow, EscrowMilestone, EscrowAllocation, ConfigureEscrowPayload, EscrowActivity, EscrowWithDetails } from "@/types/api.types";
 
 const escrowService = {
   /**
@@ -36,7 +36,7 @@ const escrowService = {
   /**
    * Get escrow details for a project.
    */
-  getProjectEscrow: async (projectId: string): Promise<Escrow & { milestones: EscrowMilestone[]; allocations: EscrowAllocation[] }> => {
+  getProjectEscrow: async (projectId: string): Promise<EscrowWithDetails> => {
     const response = await proxyAxios.get(PROXY_ENDPOINTS.ESCROW.DETAIL(projectId));
     return response.data?.data || response.data;
   },

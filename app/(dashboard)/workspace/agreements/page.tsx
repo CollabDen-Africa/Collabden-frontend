@@ -116,7 +116,7 @@ const AgreementCard = ({
   isDeleting,
   onRequestCancel,
   onRespondCancel: _onRespondCancel,
-  isRespondingCancel: _isRespondingCancel
+  isRespondingCancel: _isRespondingCancel,
   royaltyBlocker,
 }: {
   agreement: any;
@@ -159,7 +159,7 @@ const AgreementCard = ({
   const requestedByMe = cancellation?.requestedById === currentUserId;
 
   const handleRespondCancellation = (decision: "APPROVE" | "DECLINE") =>
-    onRespondCancel(agreement.id, decision);
+    _onRespondCancel(agreement.id, decision);
 
   const renderSignButton = () => {
     if (isCancelled || isExpired) return null;
@@ -246,14 +246,14 @@ const AgreementCard = ({
           <div className="flex items-center gap-2">
             <button 
               onClick={() => handleRespondCancellation("DECLINE")}
-              disabled={isRespondingCancel}
+              disabled={_isRespondingCancel}
               className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors disabled:opacity-50"
             >
               Decline
             </button>
             <button 
               onClick={() => handleRespondCancellation("APPROVE")}
-              disabled={isRespondingCancel}
+              disabled={_isRespondingCancel}
               className="px-4 py-2 rounded-full bg-accent-red/20 border border-accent-red/40 text-accent-red-alt text-[13px] font-semibold hover:bg-accent-red/30 transition-colors disabled:opacity-50"
             >
               Approve Cancel
@@ -263,7 +263,7 @@ const AgreementCard = ({
         {requestedByMe && (
           <button 
             onClick={() => handleRespondCancellation("DECLINE")} // Declining own request acts as withdrawal
-            disabled={isRespondingCancel}
+            disabled={_isRespondingCancel}
             className="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/70 text-[13px] font-semibold hover:bg-white/10 transition-colors disabled:opacity-50"
           >
             Withdraw Request

@@ -69,5 +69,5 @@ export const shareLinks = (t: ShareTarget) => {
     { key: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
     { key: "telegram", label: "Telegram", href: `https://t.me/share/url?url=${url}&text=${encodeURIComponent(t.title)}` },
     { key: "email", label: "Email", href: `mailto:?subject=${encodeURIComponent(t.title)}&body=${text}` },
-  ];
+  ]; //Very subject to change
 };

@@ -1,213 +1,234 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import Avatar from "@/components/ui/Avatar";
-import Button from "@/components/ui/Button";
-import { HiHeart, HiBadgeCheck } from "react-icons/hi";
-import { useConnections } from "@/hooks/connections/useConnections";
-import { getErrorMessage } from "@/lib/error-handler";
-import { useAuth } from "@/context/AuthContext";
+import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import Button from '@/components/ui/Button';
+import Avatar from '@/components/ui/Avatar';
+import { ViewApplicationModal } from '../features/marketplace/project-marketplace/application-modal/ViewApplication'; 
+import { resolveNotificationRoute } from '@/lib/notification-routes';
+import { useNotifications } from '@/hooks/notifications/useNotifications';
+import { useQueryClient } from '@tanstack/react-query';
 
-interface CollaboratorCardProps {
-  userId: string;
-  name: string;
-  role: string;
-  bio: string;
-  genres: string[];
-  image?: string;
-  openToCollaborate?: boolean;
-  isVerified?: boolean;
-}
+// Helper to format individual times
+const formatTime = (dateStr: string) => {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: true }).format(d);
+};
 
-export default function CollaboratorCard({ userId, name, role, bio, genres, image, openToCollaborate, isVerified = false }: CollaboratorCardProps) {
-  const [isRequested, setIsRequested] = useState(false);
-  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" | "info" } | null>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { user } = useAuth();
-  const { useUserConnections, usePendingRequests, useSendConnectionRequest } = useConnections();
-  const { data: connections = [] } = useUserConnections();
-  const { data: pendingRequests = [] } = usePendingRequests();
-  const sendRequestMutation = useSendConnectionRequest();
+export default function NotificationsPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  
+  // Fetch from the backend hooks
+  const { useAllNotifications, useMarkOneRead, useMarkAllRead } = useNotifications();
+  const { data: notifications = [], isLoading } = useAllNotifications();
+  const markAllReadMutation = useMarkAllRead();
+  const markOneReadMutation = useMarkOneRead();
 
-  const isConnected = useMemo(
-    () => connections.some((connection) => connection.id === userId),
-    [connections, userId],
-  );
-  const hasIncomingRequest = useMemo(
-    () => pendingRequests.some(
-      (request) => request.senderId === userId || request.sender?.id === userId,
-    ),
-    [pendingRequests, userId],
-  );
-  const hasOutgoingRequest = useMemo(
-    () => pendingRequests.some(
-      (request) =>
-        request.senderId === user?.id &&
-        (request.receiverId === userId || request.receiver?.id === userId),
-    ),
-    [pendingRequests, user?.id, userId],
-  );
-  const hasPendingRequest = isRequested || hasOutgoingRequest;
-  const isPending = sendRequestMutation.isPending;
-  const isDisabled = isConnected || isPending;
-  const buttonLabel = isConnected
-    ? "Connected"
-    : isPending
-      ? "Connecting..."
-      : hasPendingRequest || hasIncomingRequest
-        ? "Pending"
-        : "Connect";
+  const [selectedApplication, setSelectedApplication] = useState<any>(null);
 
-  const showToast = (message: string, tone: "success" | "error" | "info") => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setToast({ message, tone });
-    toastTimeoutRef.current = setTimeout(() => setToast(null), 4000);
+  const totalUnread = notifications.filter((n: any) => !n.isRead).length;
+
+  // Dynamically group notifications by date
+  const groupedNotifications = useMemo(() => {
+    const groups: Record<string, any[]> = {
+      Today: [],
+      Yesterday: [],
+      "Earlier This Week": [],
+      Older: []
+    };
+
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    notifications.forEach((notif: any) => {
+      const d = new Date(notif.createdAt);
+      if (isNaN(d.getTime())) return;
+
+      const diffTime = Math.abs(now.getTime() - d.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (d.toDateString() === now.toDateString()) {
+        groups.Today.push(notif);
+      } else if (d.toDateString() === yesterday.toDateString()) {
+        groups.Yesterday.push(notif);
+      } else if (diffDays <= 7) {
+        groups["Earlier This Week"].push(notif);
+      } else {
+        groups.Older.push(notif);
+      }
+    });
+
+    return [
+      { id: '1', group: 'Today', items: groups.Today },
+      { id: '2', group: 'Yesterday', items: groups.Yesterday },
+      { id: '3', group: 'Earlier This Week', items: groups["Earlier This Week"] },
+      { id: '4', group: 'Older', items: groups.Older },
+    ].filter(g => g.items.length > 0);
+  }, [notifications]);
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllReadMutation.mutateAsync();
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (err) {
+      console.error('Failed to mark all as read:', err);
+    }
   };
 
-  useEffect(() => () => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-  }, []);
-
-  const handleConnect = () => {
-    if (isPending) return;
-
-    if (hasPendingRequest) {
-      showToast("Connection invitation is pending.", "info");
-      return;
+  const markRead = async (notif: any) => {
+    if (notif.isRead) return;
+    try {
+      await markOneReadMutation.mutateAsync(notif.id);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (e) {
+      console.error('Failed to mark notification as read:', e);
     }
+  };
 
-    if (hasIncomingRequest) {
-      showToast("This creator has already sent you a connection invitation.", "info");
-      return;
+  // Clicking anywhere on a notification: mark it read and go where it says (see lib/notification-routes.ts)
+  const openNotification = async (notif: any) => {
+    await markRead(notif);
+    router.push(resolveNotificationRoute(notif));
+  };
+
+  const handleActionClick = async (actionText: string, notif: any) => {
+    await markRead(notif);
+    const normalizedAction = actionText?.trim().toLowerCase() || "";
+
+    if (normalizedAction.includes('view application') || normalizedAction.includes('review application')) {
+      setSelectedApplication({
+        projectTitle: notif.title,
+        role: notif.metadata?.role || 'Applicant',
+        status: notif.metadata?.status || 'Submitted',
+        dateApplied: formatTime(notif.createdAt),
+        pitch: notif.message,
+      });
+    } else if (normalizedAction.includes('track')) {
+      // The application tracker now lives on the dashboard Projects page
+      router.push('/projects');
+    } else {
+      router.push(resolveNotificationRoute(notif));
     }
-
-    if (isConnected) return;
-
-    sendRequestMutation.mutate(
-      { receiverId: userId },
-      {
-        onSuccess: () => {
-          setIsRequested(true);
-          showToast("Connection invitation sent successfully.", "success");
-        },
-        onError: (error) => {
-          const message = getErrorMessage(error);
-          const isDuplicateRequest = /already|exists|duplicate|pending/i.test(message);
-          showToast(
-            isDuplicateRequest
-              ? "Connection invitation already sent."
-              : `Unable to send invitation. ${message}`,
-            isDuplicateRequest ? "info" : "error",
-          );
-        },
-      },
-    );
   };
 
   return (
-    <div className="relative w-full max-w-90.5 min-h-110.25 bg-card-glass-bg border border-border-muted/15 rounded-[47px] flex flex-col mx-auto overflow-hidden">
-      
-      {/* --- TOP SECTION --- */}
-      <div className="flex flex-col items-center pt-13.25 px-5 relative flex-1">
+    <>
+      <div className="w-full max-w-300 mx-auto flex flex-col items-start px-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
-        {/* Status Pill */}
-        <div className="absolute top-7 left-6.5 flex items-center justify-center px-2 py-1.25 border-[0.6px] border-primary-green rounded-full">
-          <span className="font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-primary-green">
-            {openToCollaborate ? "Open to collaborate" : "Not currently available"}
-          </span>
-        </div>
-
-        {/* Avatar */}
-        <div className="w-15 h-15 rounded-full border-[1.9px] border-primary-green overflow-hidden shadow-sm shrink-0">
-          <Avatar name={name} src={image} className="w-full h-full object-cover" />
-        </div>
-
-        {/* Name & Role */}
-        <div className="flex flex-col items-center w-full mt-3.75">
-          <div className="flex items-center gap-1">
-            <h3 className="font-sans font-extrabold text-[17px] sm:text-[18.8px] leading-tight text-white tracking-tight text-center">
-              {name}
-            </h3>
-            {isVerified && <HiBadgeCheck className="text-primary-green shrink-0" />}
-          </div>
-          <span className="font-sans font-light text-[11px] sm:text-[11.3px] leading-tight text-foreground/80 text-center mt-1.5">
-            {role}
-          </span>
-        </div>
-        
-        {/* Bio */}
-        <p className="font-sans font-normal text-[11px] sm:text-[11.3px] leading-snug text-white text-center w-full line-clamp-2 mt-3.75">
-          {bio}
-        </p>
-
-        {/* Genres */}
-        <div className="flex flex-wrap items-center justify-center gap-[7.5px] w-full mt-3.75">
-          {genres.map((genre, idx) => (
-            <span key={idx} className="flex items-center justify-center px-2.25 py-[4.5px] bg-black/20 rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-foreground/70">
-              {genre}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* --- BOTTOM SECTION --- */}
-      <div className="w-full shrink-0">
-        
-        {/* Cutout */}
-        <div className="relative w-full h-35 bg-[radial-gradient(circle_at_50%_0px,transparent_25px,var(--card-glass-dark)_23px)] rounded-t-[23.5px] rounded-b-[42.3px] flex flex-col justify-start z-10">
-
-          {/* The Orb */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4.25 w-[34.7px] h-[34.7px] bg-primary-green rounded-full flex items-center justify-center z-20 shadow-[0_3px_8px_rgba(0,0,0,0.5)]">
-             <HiHeart className="text-white" size={14} />
-          </div>
-
-          {/* Stats Row */}
-          <div className="w-full px-5.5 mt-4 mb-9.5 text-center text-[11px] text-text-muted-theme">Marketplace profile</div>
-
-          {/* Action Buttons Row */}
-          <div className="w-full flex items-center justify-center gap-2.75 z-20 px-4">
-            <Button 
-              variant="primary" 
-              disabled={isDisabled}
-              onClick={handleConnect}
-              className="flex-1 px-2! py-[7.5px] flex items-center justify-center hover:bg-accent-green-success! transition-colors"
-            >
-              <span className="font-sans font-medium text-[9.4px] leading-none text-white whitespace-nowrap">
-                {buttonLabel}
-              </span>
-            </Button>
-            
-            <Link href={`/profile?id=${userId}`} className="flex-1">
-              <Button 
-                variant="outline" 
-                className="w-full px-2! py-[7.5px] border-[0.75px] flex items-center justify-center hover:bg-white/30 transition-colors"
-              >
-                <span className="font-sans font-medium text-[9.4px] leading-none text-white whitespace-nowrap">
-                  View Profile
-                </span>
-              </Button>
-            </Link>
+        {/* Page Header */}
+        <div className="flex flex-col md:flex-row md:justify-between md:items-end w-full mb-11 gap-6">
+          <div className="flex flex-col">
+            <h1 className="text-[32px] sm:text-[41px] font-extrabold text-foreground tracking-tight">
+              Notifications
+            </h1>
+            <p className="pt-2 text-lg font-bold text-text-muted-theme leading-8.25">
+              {isLoading ? "Loading..." : `${totalUnread} unread notifications`}
+            </p>
           </div>
           
+          {totalUnread > 0 && (
+            <button 
+              onClick={handleMarkAllRead}
+              disabled={markAllReadMutation.isPending}
+              className="flex justify-center items-center px-7 py-2 border-[3px] border-border-muted/30 rounded-full hover:bg-white/5 transition-colors disabled:opacity-50"
+            >
+              <span className="text-[16px] font-semibold text-text-muted-theme text-center leading-7">
+                {markAllReadMutation.isPending ? "Marking..." : "Mark all as read"}
+              </span>
+            </button>
+          )}
         </div>
+
+        {/* States */}
+        {isLoading ? (
+          <div className="w-full py-20 flex justify-center">
+            <div className="w-8 h-8 border-2 border-primary-green/30 border-t-primary-green rounded-full animate-spin" />
+          </div>
+        ) : groupedNotifications.length === 0 ? (
+          <div className="w-full py-24 flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-[30px]">
+            <h3 className="font-raleway font-bold text-[18px] text-foreground/70">You&apos;re all caught up!</h3>
+            <p className="font-sans text-[14px] text-text-muted-theme text-center mt-2">No new notifications to display.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col w-full gap-11">
+            {groupedNotifications.map((group) => (
+              <div key={group.id} className="flex flex-col w-full">
+                
+                <h2 className="font-bold text-text-muted-theme uppercase tracking-[1.2px] mb-4 text-sm">
+                  {group.group}
+                </h2>
+                
+                <div className="flex flex-col gap-3.25 w-full">
+                  {group.items.map((notif: any) => (
+                    <div 
+                      key={notif.id} 
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => openNotification(notif)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') openNotification(notif); }}
+                      className={`relative flex flex-col md:flex-row items-start p-5.5 md:px-7 gap-5.5 w-full border rounded-[22.3px] hover:border-primary-green/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-green/60 ${notif.isRead ? 'bg-black/10 border-border-muted/30' : 'bg-black/20 border-primary-green/30'}`}
+                    >
+                      
+                      {/* Avatar */}
+                      <div className="shrink-0">
+                        <Avatar 
+                          name={notif.metadata?.senderName || 'CollabDen'} 
+                          src={notif.metadata?.senderAvatar} 
+                          className="w-14 h-14 border border-white/10"
+                        />
+                      </div>
+
+                      {/* Center Content */}
+                      <div className="flex flex-col flex-1 w-full min-w-0">
+                        <div className="flex flex-col md:flex-row md:justify-between md:items-center w-full mb-1">
+                          <h3 className="text-[16.7px] font-bold text-foreground leading-7.75">
+                            {notif.title}
+                          </h3>
+                          <span className="text-[14.5px] font-normal text-text-muted-theme leading-6.5 md:text-right mt-1 md:mt-0">
+                            {formatTime(notif.createdAt)}
+                          </span>
+                        </div>
+                        
+                        <p className="text-[14.7px] font-normal text-foreground/75 leading-8 line-clamp-2 md:line-clamp-1 max-w-212.5 mb-3">
+                          {notif.message}
+                        </p>
+
+                        {/* Action Button */}
+                        {notif.actionText && (
+                          <div className="mt-1">
+                            <Button
+                              onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleActionClick(notif.actionText, notif); }}
+                              disabled={markOneReadMutation.isPending && markOneReadMutation.variables === notif.id}
+                              className="font-semibold px-6 py-2 rounded-full h-10.5">
+                              {notif.actionText}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Unread Indicator */}
+                      {!notif.isRead && (
+                        <div className="absolute right-6 bottom-6 md:bottom-auto md:top-[50%] md:-translate-y-1/2 w-2.75 h-2.75 bg-accent-blue rounded-full shadow-[0_0_8px_rgba(45,125,255,0.6)]" />
+                      )}
+
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed right-5 top-5 z-[100] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md ${
-            toast.tone === "success"
-              ? "border-primary-green/60 bg-primary-green/20 text-white"
-              : toast.tone === "error"
-                ? "border-red-400/60 bg-red-950/90 text-red-100"
-                : "border-white/30 bg-black/80 text-white"
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
-    </div>
+      {/* Application receipt modal */}
+      <ViewApplicationModal 
+        isOpen={!!selectedApplication} 
+        onClose={() => setSelectedApplication(null)} 
+        application={selectedApplication} 
+      />
+    </>
   );
 }

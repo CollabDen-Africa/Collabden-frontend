@@ -8,7 +8,8 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useRoyalties } from "@/hooks/escrow/useRoyalties";
 import { getFriendlyMessage } from "@/lib/error-messages";
 import { useAgreements } from "@/hooks/projects/useAgreements";
-import { APPROVAL_LABEL, APPROVAL_PILL, hasSignedLiveAgreement, type RoyaltyApprovalStatus } from "@/lib/royalty-terms";
+import { APPROVAL_LABEL, APPROVAL_PILL, hasSignedLiveAgreement } from "@/lib/royalty-terms";
+import { RoyaltyApprovalStatus } from "@/types/royalty.types";
 
 interface RoyaltySettingsViewProps {
   onBack?: () => void;

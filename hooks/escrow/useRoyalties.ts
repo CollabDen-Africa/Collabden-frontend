@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import royaltyService from "@/services/royalty.service";
-import type { UpdateRoyaltySplitInput } from "@/lib/royalty-terms";
+import type { UpdateRoyaltySplitInput } from "@/types/royalty.types";
 
 // Nested under ["projects", projectId] so the many existing
 // invalidateQueries({ queryKey: ["projects", projectId] }) calls refresh it too.

@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
-:root {
+/* Lets components tune a colour for the Light theme only: className="text-rose-300 theme-light:text-rose-700" */
+@custom-variant theme-light (&:where(:root[data-theme="light"] *));
+
+/* .theme-locked re-declares every base token on its own element, so it always shows the Default look (auth pages) */
+:root,
+.theme-locked {
   --font-raleway: Arial, Helvetica, sans-serif;
   /* Primary Brand Colors */
   --primary-blue: #204F99;
@@ -120,6 +125,17 @@
  }
 
 
+/* Theme lock (rest): tokens above are reused as-is, so there are no hex values to keep in sync.
+ * Tailwind's white/black are the only things the Light theme swaps outside :root, so pin those too. */
+.theme-locked {
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+}
+:root[data-theme] .theme-locked [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -138,7 +154,7 @@
   --color-card-glass-active: var(--card-glass-active);
   --color-bubble-them: var(--bubble-them);
   --color-popover: var(--popover);
-  --color-muted-theme: var(--text-muted-theme); /* components also use text-muted-theme; it had no mapping before */
+  --color-muted-theme: var(--text-muted-theme); 
   --color-glass-border: var(--glass-border);
   --color-text-muted-theme: var(--text-muted-theme);
   

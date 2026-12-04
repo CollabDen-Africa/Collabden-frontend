@@ -129,7 +129,7 @@ export default function ProjectsPage() {
 
       <ProjectInvitations />
 
-      {/* Applications tracker (moved here from notifications) */}
+      {/* Applications tracker */}
       <ApplicationTracker limit={3} hideWhenEmpty />
 
       {/* Loading State */}

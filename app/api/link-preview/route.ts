@@ -54,8 +54,9 @@ async function resolve(target: string): Promise<Result> {
   }
 }
 
+// Narrow with "in" (works with or without strictNullChecks; narrowing on result.ok does not without it)
 const respond = (result: Result) =>
-  result.ok
+  "preview" in result
     ? NextResponse.json(result.preview, { headers: { "Cache-Control": "private, max-age=3600" } })
     : NextResponse.json({ error: result.code }, { status: result.status });
 

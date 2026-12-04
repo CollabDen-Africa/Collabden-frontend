@@ -772,7 +772,7 @@ export default function ChatWindow({
                               key={i}
                               type="button"
                               onClick={() => setViewer({ url: att.url, name: att.name ?? null, mimeType: att.mimeType ?? null })}
-                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity text-left ${isMe ? "bg-[#153B75]" : "bg-slate-100"}`}
+                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity text-left ${isMe ? "bg-[#153B75]" : "bg-white-100"}`}
                             >
                               <FileDocIcon className={`shrink-0 ${isMe ? "text-sky-200" : "text-primary-green"}`} />
                               <div className="flex flex-col min-w-0 flex-1">
@@ -786,7 +786,7 @@ export default function ChatWindow({
                                 )}
                               </div>
                               <FiDownload size={14} className={`shrink-0 ${isMe ? "text-white/75" : "text-foreground/60"}`} />
-                            </a>
+                            </button>
                           );
                         })}
                       </div>

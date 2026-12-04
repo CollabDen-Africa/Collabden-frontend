@@ -111,6 +111,7 @@ export const API_ENDPOINTS = {
     EVIDENCE_REQUESTS: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/evidence-requests`,
     REQUEST_EVIDENCE: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/request-evidence`,
     DECISION: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/decision`,
+    
     AUDIT_LOGS: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/audit-logs`,
   },
   ADMIN_FINANCE: {
@@ -462,6 +463,7 @@ export const PROXY_ENDPOINTS = {
   },
   ESCROW: {
     MY_PAYMENTS: '/projects/escrow/my-payments',
+    DISPUTES_RESOLVE: (milestoneId: string) => `/projects/escrow/disputes/${milestoneId}/resolve`,
     CONFIGURE: (projectId: string) => `/projects/${projectId}/escrow`,
     DETAIL: (projectId: string) => `/projects/${projectId}/escrow`,
     STATUS: (projectId: string) => `/projects/${projectId}/escrow/status`,

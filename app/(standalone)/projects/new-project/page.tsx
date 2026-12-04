@@ -245,9 +245,9 @@ export default function CreateProjectPage() {
     <div className="w-full min-h-screen flex items-start justify-center pb-20 pt-4 px-4 sm:px-6 lg:px-8">
 
       {/* Main Form Container */}
-      <div className="w-full max-w-[1008px] bg-white/10 backdrop-blur-md border border-white/20 rounded-[30px] md:rounded-[50px] p-6 sm:p-10 lg:p-[80px] shadow-2xl relative overflow-visible z-10">
+      <div className="w-full max-w-252 bg-card-glass-bg backdrop-blur-md border border-white/20 rounded-[30px] md:rounded-[50px] p-6 sm:p-10 lg:p-20 shadow-2xl relative overflow-visible z-10">
 
-        <div className="w-full max-w-[765px] mx-auto flex flex-col gap-8 md:gap-12">
+        <div className="w-full max-w-191.25 mx-auto flex flex-col gap-8 md:gap-12">
 
           <div className="flex flex-col gap-2">
             <h1 className="font-sans font-semibold text-[28px] md:text-[32px] leading-tight text-white">
@@ -267,7 +267,7 @@ export default function CreateProjectPage() {
                   role="button"
                   tabIndex={0}
                   onClick={() => coverInputRef.current?.click()}
-                  className="relative w-full h-48 md:h-64 rounded-[30px] overflow-hidden border-2 border-dashed border-white/20 hover:border-primary-green bg-white/5 flex flex-col items-center justify-center cursor-pointer transition-all group"
+                  className="relative w-full h-48 md:h-64 rounded-[30px] overflow-hidden border-2 border-dashed border-white/20 hover:border-primary-green bg-glass-bg flex flex-col items-center justify-center cursor-pointer transition-all group"
                 >
                   <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
                     {coverPreview ? (
@@ -305,7 +305,7 @@ export default function CreateProjectPage() {
               <textarea
                 placeholder="Describe your project..."
                 {...register("description")}
-                className="w-full h-44.5 bg-white/10 border border-white/20 hover:border-primary-green focus:border-primary-green rounded-3x1 p-6 font-sans font-medium text-[16px] text-white placeholder-white/50 resize-none outline-none transition-all duration-300"
+                className="w-full h-44.5 bg-card-glass-dark border border-white/20 hover:border-primary-green focus:border-primary-green rounded-3x1 p-6 font-sans font-medium text-[16px] text-white placeholder-white/50 resize-none outline-none transition-all duration-300"
               />
               {errors.description && (
                 <p className="text-xs text-red-400 font-medium pl-4 mt-0.5">
@@ -399,7 +399,7 @@ export default function CreateProjectPage() {
 
               {/* Selected Collaborators Preview List */}
               {watchedCollabs && watchedCollabs.length > 0 && (
-                <div className="flex flex-wrap gap-2 p-3 bg-white/5 border border-white/15 rounded-[20px] backdrop-blur-md animate-in fade-in duration-200">
+                <div className="flex flex-wrap gap-2 p-3 bg-glass-bg border border-white/15 rounded-[20px] backdrop-blur-md animate-in fade-in duration-200">
                   {watchedCollabs.map((id) => {
                     const details = selectedCollabMap[id];
                     const displayName = details?.name || "Collaborator";
@@ -442,7 +442,7 @@ export default function CreateProjectPage() {
               {isCollabOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setIsCollabOpen(false)} />
-                  <div className="absolute top-[calc(100%+8px)] left-0 w-full bg-[#121A1F]/90 backdrop-blur-2xl border border-white/20 rounded-[20px] py-1 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)] z-30 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-200">
+                  <div className="absolute top-[calc(100%+8px)] left-0 w-full bg-popover backdrop-blur-2xl border border-white/20 rounded-[20px] py-1 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)] z-30 max-h-80 overflow-y-auto custom-scrollbar animate-in fade-in zoom-in-95 duration-200">
                     <div className="flex flex-col items-center">
                       {collaborators.map((collab) => {
                         const isAdded = watchedCollabs.includes(collab.id);

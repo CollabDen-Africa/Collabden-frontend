@@ -606,6 +606,12 @@ export const ERROR_CONTEXTS = {
       alreadyExists: "That's already taken. Please try a different one.",
     },
   },
+  "profile.preferences": {
+    default: "We couldn't save your preferences. Please try again.",
+    kinds: {
+      validation: "That preference isn't valid. Please pick one of the options and try again.",
+    },
+  },
   "settings.save": {
     default: "We couldn't save your settings. Please try again.",
   },
