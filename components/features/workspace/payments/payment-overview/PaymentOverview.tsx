@@ -1,10 +1,12 @@
 "use client";
-import { FiTrendingUp, FiSettings, FiCreditCard, FiFileText } from "react-icons/fi";
+import { FiTrendingUp, FiCreditCard, FiFileText } from "react-icons/fi";
 import Button from "@/components/ui/Button";
 import BudgetSummary from "./BudgetSummary";
 import PayoutProgress from "./PayoutProgress";
 import SessionMilestones from "./SessionMilestones";
 import CrewAllocations from "./CrewAllocations";
+import MilestoneReviewPanel from "./MilestoneReviewPanel";
+import type { WorkspaceFileRef } from "@/types/dispute.types";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { usePayment } from "@/hooks/payment/usePayment";
@@ -16,18 +18,18 @@ interface PaymentOverviewProps {
   onFundEscrow?: () => void;
   onConfigureTerms?: () => void;
   onViewTransactions?: () => void;
-  onRoyaltySettings?: () => void;
 }
 
 export default function PaymentOverview({ 
   onFundEscrow, 
   onConfigureTerms,
-  onViewTransactions, 
-  onRoyaltySettings 
+  onViewTransactions
 }: PaymentOverviewProps) {
 
-  const { activeProject } = useWorkspace();
+  const { activeProject, projectDetails } = useWorkspace();
   const projectId = activeProject?.id || "";
+  // Project detail carries the workspace files (with fresh signed URLs)
+  const workspaceFiles = ((projectDetails as any)?.files ?? (activeProject as any)?.files ?? []) as WorkspaceFileRef[];
   const { user } = useAuth();
   const isOwner = Boolean(user?.id && (activeProject?.owner?.id === user.id || activeProject?.ownerId === user.id));
   
@@ -118,23 +120,22 @@ export default function PaymentOverview({
             >
               Transactions
           </Button>
-          {isOwner && (
-            <Button 
-              variant="ghost"
-              onClick={onRoyaltySettings} 
-              className="border border-white/10 py-2.5 px-5"
-              icon={FiSettings}
-              iconPosition="left"
-            >
-              Royalty Settings
-          </Button>
-          )}
           </div>
         </div>
 
         {/* Modular Sections */}
         <BudgetSummary data={overviewData} />
         <PayoutProgress data={overviewData} />
+        <MilestoneReviewPanel
+          projectId={projectId}
+          currencySymbol={currencySymbol}
+          milestones={milestones}
+          activities={escrowData?.activities || []}
+          isOwner={isOwner}
+          userId={user?.id}
+          escrowStatus={escrowData?.status}
+          workspaceFiles={workspaceFiles}
+        />
         <SessionMilestones currencySymbol={currencySymbol} milestones={milestones} />
         <CrewAllocations 
           currencySymbol={currencySymbol} 

@@ -16,7 +16,7 @@ interface TopStatsPanelProps {
 
 export default function TopStatsPanel({ stats = [], isLoading = false }: TopStatsPanelProps) {
   const cardFrame =
-    "relative w-full h-[257px] bg-black/20 rounded-[30px] p-[21px] flex flex-col justify-between overflow-hidden border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md";
+    "relative w-full min-h-45 sm:h-[257px] bg-black/20 rounded-[30px] p-[21px] flex flex-col justify-between overflow-hidden border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md transition-colors hover:border-white/20";
 
   if (isLoading) {
     return (
@@ -37,7 +37,7 @@ export default function TopStatsPanel({ stats = [], isLoading = false }: TopStat
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[12px] w-full">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-[12px] w-full">
       {stats.map((stat, i) => (
         <div key={i} className={cardFrame}>
           <div
@@ -45,13 +45,13 @@ export default function TopStatsPanel({ stats = [], isLoading = false }: TopStat
           />
 
           <div className="z-10 pt-1">
-            <h3 className="font-semibold text-[20px] text-foreground w-[129px] leading-[1.2]">
+            <h3 className="font-semibold text-[20px] text-foreground max-w-[160px] leading-[1.2]">
               {stat.title}
             </h3>
           </div>
 
           <div className="flex flex-col pl-[2px] z-10 pb-[2px]">
-            <span className="font-bold text-[40px] text-primary-green leading-none">
+            <span className="font-bold text-[40px] text-primary-green leading-none tabular-nums">
               {stat.count}
             </span>
             <span className="font-normal text-[12.46px] text-foreground/60 mt-[8px]">

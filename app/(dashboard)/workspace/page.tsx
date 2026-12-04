@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { HiOutlineLockClosed, HiOutlineGlobeAlt } from "react-icons/hi";
+import { FiAward, FiEdit3, FiCheckCircle } from "react-icons/fi";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/hooks/profile/useProfile";
+import {
+  EndorseSkillModal,
+  TestimonialModal,
+  isCompletedProject,
+} from "@/components/features/profile/EndorsementModals";
 import Image from "next/image";
+
+const skillsOf = (u: any): string[] =>
+  Array.isArray(u?.skills) ? u.skills.filter((s: unknown): s is string => typeof s === "string") : [];
 
 export default function WorkspaceOverviewPage() {
   const { activeProject, projectDetails, isLoading } = useWorkspace();
@@ -13,12 +24,14 @@ export default function WorkspaceOverviewPage() {
 
   const teamMembers = useMemo(() => {
     if (!project) return [];
-    const list: { id: string; name: string; role: string; email: string; avatarUrl?: string }[] = [];
+    const list: { id: string; userId: string; name: string; role: string; email: string; avatarUrl?: string; skills: string[] }[] = [];
 
     if (project.owner) {
       const name = project.owner.displayName || project.owner.legalName || project.owner.email?.split("@")[0] || "Owner";
       list.push({
         id: project.owner.id,
+        userId: project.owner.id,
+        skills: skillsOf(project.owner),
         name,
         role: "Project Owner",
         email: project.owner.email,
@@ -32,6 +45,8 @@ export default function WorkspaceOverviewPage() {
           const name = c.user.displayName || c.user.legalName || c.user.email?.split("@")[0] || "Collaborator";
           list.push({
             id: c.id,
+            userId: c.user.id,
+            skills: skillsOf(c.user),
             name,
             role: c.role || "Collaborator",
             email: c.user.email,
@@ -43,6 +58,20 @@ export default function WorkspaceOverviewPage() {
 
     return list;
   }, [project]);
+
+  // --- Endorsements & testimonials -------------------------------------------------
+  // Everyone listed here is a member of this project, so working together is already
+  // established; the backend still checks it again when the request is sent.
+  const { user } = useAuth();
+  const { useEndorseSkill, useWriteTestimonial } = useProfile();
+  const [endorseTarget, setEndorseTarget] = useState<(typeof teamMembers)[number] | null>(null);
+  const [testimonialTarget, setTestimonialTarget] = useState<(typeof teamMembers)[number] | null>(null);
+  const endorseSkill = useEndorseSkill(endorseTarget?.userId || "");
+  const writeTestimonial = useWriteTestimonial(testimonialTarget?.userId || "");
+
+  const projectDone = isCompletedProject(project as any);
+  const iAmMember = Boolean(user?.id && teamMembers.some((m) => m.userId === user.id));
+  const sharedProject = project ? [{ id: project.id, name: project.name, status: project.status }] : [];
 
   if (isLoading && !project) {
     return (
@@ -75,7 +104,7 @@ export default function WorkspaceOverviewPage() {
 
       {/* Cover Image Banner */}
       {project.coverImageUrl && (
-        <div className="w-full h-50 md:h-80 rounded-[30px] overflow-hidden relative border border-white/10 shadow-lg shrink-0">
+        <div className="w-full h-50 md:h-120 rounded-[30px] overflow-hidden relative border border-white/10 shadow-lg shrink-0">
           <Image 
             src={project.coverImageUrl} 
             alt={`${project.name} Cover`} 
@@ -86,9 +115,9 @@ export default function WorkspaceOverviewPage() {
       )}
       
       {/* Project Summary Card */}
-      <section className="w-full bg-black/10 rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-4">
+      <section className="w-full bg-glass-bg border border-glass-border rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-4">
         <h2 className="font-sans font-bold text-[18px] text-white">Project Summary</h2>
-        <p className="font-sans font-medium text-[16px] leading-[1.4] text-white/60 max-w-[1100px]">
+        <p className="font-sans font-medium text-[16px] leading-[1.4] text-white/60 max-w-275">
           {project.description || "No project description provided."}
         </p>
         
@@ -140,7 +169,7 @@ export default function WorkspaceOverviewPage() {
 
       {/* Open Roles Card (For Marketplace) */}
       {(project.requiredRoles && project.requiredRoles.length > 0) && (
-        <section className="w-full bg-black/10 rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-4 border border-primary-green/20">
+        <section className="w-full bg-glass-bg rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-4 border border-primary-green/20">
           <h2 className="font-sans font-bold text-[18px] text-white">Open Roles</h2>
           <p className="font-sans font-medium text-[14px] text-white/60">
             This project is actively looking for collaborators to fill these positions:
@@ -156,7 +185,7 @@ export default function WorkspaceOverviewPage() {
       )}
 
       {/* Team Members Card */}
-      <section className="w-full bg-black/10 rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-8">
+      <section className="w-full bg-glass-bg border border-glass-border rounded-[30px] p-8 lg:p-[40px_32px] flex flex-col gap-8">
         <div className="flex flex-col gap-1">
           <h2 className="font-sans font-bold text-[18px] text-white">Team Members</h2>
           <span className="font-sans font-medium text-[13px] text-primary-green/60">
@@ -164,14 +193,23 @@ export default function WorkspaceOverviewPage() {
           </span>
         </div>
 
+        {projectDone && iAmMember && (
+          <div className="flex items-start gap-3 rounded-2xl border border-primary-green/30 bg-primary-green/10 px-4 py-3">
+            <FiCheckCircle className="text-primary-green shrink-0 mt-0.5" size={16} />
+            <p className="font-sans text-[13px] text-white/80 leading-5">
+              This project is completed. You can now write a testimonial for the people you worked with.
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-col gap-6">
           {teamMembers.length > 0 ? (
             teamMembers.map((member) => (
-              <div key={member.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0">
+              <div key={member.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-glass-border/50 pb-4 last:border-0 last:pb-0">
                 
                 {/* Avatar & Name */}
-                <div className="flex items-center gap-4 min-w-[200px]">
-                  <Avatar name={member.name} src={member.avatarUrl} className="w-[39px] h-[39px]" />
+                <div className="flex items-center gap-4 min-w-50">
+                  <Avatar name={member.name} src={member.avatarUrl} className="w-9.75 h-9.75" />
                   <span className="font-sans font-bold text-[16px] text-white">{member.name}</span>
                 </div>
 
@@ -187,6 +225,22 @@ export default function WorkspaceOverviewPage() {
                   </a>
                 </div>
 
+                {/* Endorse / testimonial: other members only */}
+                {iAmMember && member.userId !== user?.id && (
+                  <div className="flex flex-wrap gap-2 md:justify-end">
+                    <button type="button" onClick={() => setEndorseTarget(member)}
+                      className="flex items-center gap-1.5 h-9 rounded-full border border-white/10 bg-white/5 px-3.5 text-[12px] font-semibold text-white hover:bg-white/10 transition-colors">
+                      <FiAward size={13} /> Endorse
+                    </button>
+                    {projectDone && (
+                      <button type="button" onClick={() => setTestimonialTarget(member)}
+                        className="flex items-center gap-1.5 h-9 rounded-full bg-primary-green px-3.5 text-[12px] font-semibold text-white hover:brightness-110 transition-all">
+                        <FiEdit3 size={13} /> Write testimonial
+                      </button>
+                    )}
+                  </div>
+                )}
+
               </div>
             ))
           ) : (
@@ -195,6 +249,22 @@ export default function WorkspaceOverviewPage() {
         </div>
       </section>
 
+      <EndorseSkillModal
+        isOpen={Boolean(endorseTarget)}
+        onClose={() => setEndorseTarget(null)}
+        targetName={endorseTarget?.name || ""}
+        targetId={endorseTarget?.userId}
+        skills={endorseTarget?.skills?.length ? endorseTarget.skills: undefined}
+        projects={sharedProject}
+        onSubmit={(input) => endorseSkill.mutateAsync(input)}
+      />
+      <TestimonialModal
+        isOpen={Boolean(testimonialTarget)}
+        onClose={() => setTestimonialTarget(null)}
+        targetName={testimonialTarget?.name || ""}
+        projects={projectDone ? sharedProject : []}
+        onSubmit={(input) => writeTestimonial.mutateAsync(input)}
+      />
     </div>
   );
 }

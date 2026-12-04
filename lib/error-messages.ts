@@ -107,6 +107,21 @@ export const CODE_KINDS: Record<string, ErrorKind> = {
   RATE_LIMITED: "rateLimited",
   DETAILS_MISMATCH: "validation",
   SERVICE_UNAVAILABLE: "server",
+  // Endorsements & testimonials (backend helpers/endorsementRules.js)
+  SELF_ENDORSEMENT: "validation",
+  USER_NOT_FOUND: "notFound",
+  PROJECT_NOT_FOUND: "notFound",
+  NOT_PROJECT_COLLABORATORS: "forbidden",
+  PROJECT_NOT_COMPLETED: "forbidden",
+  SKILL_NOT_ON_PROFILE: "validation",
+  DUPLICATE_ENDORSEMENT: "alreadyExists",
+  ENDORSEMENT_NOT_FOUND: "notFound",
+  NOT_ENDORSER: "forbidden",
+  NOT_RECIPIENT: "forbidden",
+  RATING_NOT_ALLOWED: "validation",
+  CONTENT_TOO_SHORT: "validation",
+  // Royalty terms (backend agreement.service.js)
+  ROYALTY_TERMS_NOT_ACCEPTED: "forbidden",
 };
 
 const errorCodeOf = (error: unknown): string | undefined => {
@@ -138,7 +153,7 @@ export const ERROR_CONTEXTS = {
     default: "We couldn't create your account right now. Please try again.",
     kinds: {
       alreadyExists: "An account with this email already exists. Try logging in instead.",
-      validation: "Please check your details. Passwords need at least 8 characters, an uppercase letter, and a number.",
+      validation: "Please check your details. Passwords need at least 8 characters, an uppercase letter and a number.",
     },
   },
   "auth.verifyEmail": {
@@ -290,7 +305,15 @@ export const ERROR_CONTEXTS = {
     kinds: {
       validation: "Those royalty percentages don't look right. Please check they don't add up to more than 100% and try again.",
       forbidden: "Only the project owner can change royalty splits.",
-      alreadyExists: "Royalty splits are locked once everyone has agreed.",
+      alreadyExists: "Royalty terms can't be changed while an agreement on this project has signatures. Cancel that agreement first.",
+    },
+  },
+  "royalties.respond": {
+    default: "We couldn't record your response. Please try again.",
+    kinds: {
+      alreadyExists: "You've already signed an agreement based on these royalty terms, so your response can't be changed.",
+      notFound: "No royalty share has been assigned to you on this project yet.",
+      validation: "The project owner sets the royalty terms and doesn't need to respond.",
     },
   },
   "escrow.submitEvidence": {
@@ -351,12 +374,64 @@ export const ERROR_CONTEXTS = {
   "profile.endorse": {
     default: "We couldn't post your endorsement. Please try again.",
     kinds: {
-      alreadyExists: "You've already endorsed this person.",
+      rateLimited: "You've reached the limit of 10 endorsements and testimonials per hour. Please try again later.",
+      alreadyExists: "You've already endorsed this person for that skill on this project.",
       forbidden: "You can only endorse people you've worked with.",
+      validation: "Please choose one of their skills and the project you worked on together, then try again.",
+    },
+    codes: {
+      NOT_PROJECT_COLLABORATORS: "You can only endorse someone you've worked with on that project.",
+      SKILL_NOT_ON_PROFILE: "That skill isn't listed on their profile, so it can't be endorsed. Please choose one of the skills shown.",
+      DUPLICATE_ENDORSEMENT: "You've already endorsed them for that skill on this project.",
+      RATE_LIMITED: "You've reached the limit of 10 endorsements and testimonials per hour. Please try again a little later.",
+      SELF_ENDORSEMENT: "You can't endorse yourself.",
+      PROJECT_NOT_FOUND: "We couldn't find that project. It may have been removed.",
+      USER_NOT_FOUND: "We couldn't find that person.",
+    },
+  },
+  "profile.testimonial": {
+    default: "We couldn't post your testimonial. Please try again.",
+    kinds: {
+      rateLimited: "You've reached the limit of 10 endorsements and testimonials per hour. Please try again later.",
+      alreadyExists: "You've already written a testimonial for this person on that project.",
+      forbidden: "You can only write a testimonial for someone you've worked with, once the project is completed.",
+      validation: "Please write a short testimonial (at least 20 characters), then try again.",
+    },
+    codes: {
+      NOT_PROJECT_COLLABORATORS: "You can only write a testimonial for someone you worked with on that project.",
+      PROJECT_NOT_COMPLETED: "Testimonials open once the project is marked completed.",
+      DUPLICATE_ENDORSEMENT: "You've already written a testimonial for them on this project.",
+      RATE_LIMITED: "You've reached the limit of 10 endorsements and testimonials per hour. Please try again a little later.",
+      SELF_ENDORSEMENT: "You can't write a testimonial for yourself.",
+      PROJECT_NOT_FOUND: "We couldn't find that project. It may have been removed.",
+    },
+  },
+  "profile.endorsementManage": {
+    default: "We couldn't update that endorsement. Please try again.",
+    kinds: {
+      forbidden: "You can only change endorsements you wrote or received.",
+      notFound: "That endorsement no longer exists. Please refresh the page.",
+      validation: "Please check what you wrote and try again.",
+    },
+    codes: {
+      NOT_ENDORSER: "Only the person who wrote this can edit or withdraw it.",
+      NOT_RECIPIENT: "Only the person it was written for can hide or show it.",
+      ENDORSEMENT_NOT_FOUND: "That endorsement no longer exists. Please refresh the page.",
+      CONTENT_TOO_SHORT: "A testimonial needs at least 20 characters.",
+      RATING_NOT_ALLOWED: "Ratings can only be added to testimonials.",
     },
   },
   "profile.portfolio": {
     default: "We couldn't update your portfolio. Please try again.",
+  },
+  "profile.portfolioLink": {
+    default: "We couldn't update your portfolio links. Please try again.",
+    kinds: {
+      validation: "That link doesn't look right. Please check it and try again.",
+      alreadyExists: "That link is already in your portfolio.",
+      planLimit: "You can add up to 10 portfolio links. Remove one to add another.",
+      notFound: "That link no longer exists. Please refresh and try again.",
+    },
   },
 
   /* -------------------------------- Messages ------------------------------- */
@@ -441,6 +516,7 @@ export const ERROR_CONTEXTS = {
     kinds: {
       forbidden: "Only the project owner can delete this agreement.",
       alreadyExists: "Signed agreements can't be deleted. Request a cancellation instead.",
+      validation: "This agreement can't be deleted yet. If it has been signed, cancel it with everyone's consent first. Agreements tied to the project's escrow are kept for the record.",
     },
   },
   "agreements.sign": {
@@ -451,14 +527,25 @@ export const ERROR_CONTEXTS = {
       expired: "This agreement has expired and can no longer be signed.",
       forbidden: "You're not listed as a signatory on this agreement.",
     },
+    codes: {
+      ROYALTY_TERMS_NOT_ACCEPTED: "Please accept your royalty terms in the Royalties tab before signing this agreement.",
+    },
   },
   "agreements.requestCancel": {
     default: "We couldn't send your cancellation request. Please try again.",
-    kinds: { alreadyExists: "A cancellation request is already waiting on this agreement." },
+    kinds: {
+      alreadyExists: "A cancellation request is already waiting on this agreement.",
+      validation: "This agreement can't be cancelled. It may already be cancelled, or it is tied to the project's escrow.",
+      forbidden: "Only the project owner and people who have signed this agreement can request a cancellation.",
+    },
   },
   "agreements.respondCancel": {
     default: "We couldn't submit your response. Please try again.",
-    kinds: { notFound: "That cancellation request is no longer active." },
+    kinds: {
+      notFound: "That agreement couldn't be found.",
+      validation: "There's no cancellation request waiting on this agreement, or you've already approved it.",
+      forbidden: "Only the project owner and people who have signed this agreement can respond to a cancellation request.",
+    },
   },
 
   /* ---------------------------------- Files -------------------------------- */
@@ -517,6 +604,12 @@ export const ERROR_CONTEXTS = {
       tooLarge: "That image is too large. Please choose a smaller one.",
       unsupported: "Please use a PNG, JPG or WebP image.",
       alreadyExists: "That's already taken. Please try a different one.",
+    },
+  },
+  "profile.preferences": {
+    default: "We couldn't save your preferences. Please try again.",
+    kinds: {
+      validation: "That preference isn't valid. Please pick one of the options and try again.",
     },
   },
   "settings.save": {
@@ -704,6 +797,14 @@ export const ERROR_CONTEXTS = {
     kinds: {
       insufficientFunds: "Your wallet doesn't have enough funds for this escrow. Please top up and try again.",
       forbidden: "Only the project owner can fund the escrow.",
+    },
+  },
+  "projects.complete": {
+    default: "We couldn't mark this project as completed. Please try again.",
+    kinds: {
+      forbidden: "Only the project owner can complete a project.",
+      alreadyExists: "This project is already completed.",
+      validation: "Finish the unpaid or disputed milestones before completing this project.",
     },
   },
 

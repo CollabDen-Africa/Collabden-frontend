@@ -24,7 +24,7 @@ export function FilterSidebar({
   ];
 
   return (
-    <aside className={`w-54 h-max bg-white/15 border border-border-muted/30 rounded-2xl p-[16.88px_15.01px] md:mt-6 flex-col shrink-0 ${isMobileFiltersOpen ? 'flex' : 'hidden lg:flex'}`}>
+    <aside className={`w-54 h-max bg-card-glass-bg border border-border-muted/30 rounded-2xl p-[16.88px_15.01px] md:mt-6 flex-col shrink-0 ${isMobileFiltersOpen ? 'flex' : 'hidden lg:flex'}`}>
       
       {/* Header */}
       <div className="flex items-center justify-between h-5 mb-4.5">

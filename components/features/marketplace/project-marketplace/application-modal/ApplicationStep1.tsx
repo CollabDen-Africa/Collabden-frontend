@@ -33,9 +33,9 @@ export function ApplicationModalStep1({ onClose, onNext, projectData, appData, s
     }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a1a]/75 backdrop-blur-lg p-4">
       {/* Modal Container */}
-      <div className="flex flex-col w-full max-w-160.5 bg-white/20 border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
+      <div className="flex flex-col w-full max-w-160.5 bg-card-glass-bg border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
         
         {/* Header Section */}
         <div className="flex flex-col items-start p-[32.1px_37.45px_26.75px] border-b-2 border-border-muted/30 w-full">
@@ -87,7 +87,7 @@ export function ApplicationModalStep1({ onClose, onNext, projectData, appData, s
           </p>
 
           {/* Details Card */}
-          <div className="flex flex-col items-start p-[21.4px_24.08px] gap-3.25 mt-5.25 w-full bg-black/15 rounded-2xl">
+          <div className="flex flex-col items-start p-[21.4px_24.08px] gap-3.25 mt-5.25 w-full bg-card-glass-dark rounded-2xl">
             
             <div className="flex justify-between items-start w-full">
               {/* Role Selector */}

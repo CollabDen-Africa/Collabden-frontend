@@ -45,10 +45,10 @@ export default function Select({
     "w-full h-[52px] rounded-full px-6 flex items-center justify-between outline-none transition-all duration-300 border text-left gap-3 overflow-hidden";
 
   const buttonVariants = {
-    light: `bg-white text-text-main border-border-muted placeholder:text-text-muted focus:border-primary-green ${
+    light: `bg-glass-bg text-text-main border-border-muted placeholder:text-text-muted focus:border-primary-green ${
       isOpen ? "border-primary-green" : "hover:border-primary-green"
     }`,
-    glass: `bg-white/20 text-white border-transparent hover:border-primary-green focus:border-primary-green focus:bg-white/15 ${
+    glass: `bg-glass-bg text-white border-transparent hover:border-primary-green focus:border-primary-green focus:bg-white/15 ${
       isOpen ? "border-primary-green" : "border-white/20 hover:border-primary-green"
     }`,
   };
@@ -57,8 +57,8 @@ export default function Select({
     "text-sm font-semibold block pl-1";
 
   const dropdownBgVariants = {
-    light: "bg-white border border-border-light text-text-main shadow-lg",
-    glass: "bg-gray-500/90 backdrop-blur-md border border-white/30 text-black shadow-2xl",
+    light: "bg-popover border border-border-light text-text-main shadow-lg",
+    glass: "bg-popover backdrop-blur-md border border-white/30 text-black shadow-2xl",
   };
 
   const optionHoverVariants = {

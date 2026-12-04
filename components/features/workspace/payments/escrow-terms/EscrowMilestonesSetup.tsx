@@ -39,7 +39,7 @@ export default function EscrowMilestonesSetup({
         const cUserId = c.user?.id || c.userId;
         return cUserId !== ownerId && c.role !== "OWNER";
       }).map((c) => ({
-      label: c.user?.displayName || c.user?.legalName || c.user?.email?.split('0')[0] || "Unknown User",
+      label: c.user?.displayName || c.user?.legalName || c.user?.email?.split('@')[0] || "Unknown User",
       value: c.userId,
     })) || [];
   

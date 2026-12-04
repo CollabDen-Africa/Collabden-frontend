@@ -10,9 +10,9 @@ export function ApplicationModalStep2({ onClose, onNext, onBack, projectData, ap
   const currentStep = 2;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a1a]/75 backdrop-blur-lg p-4">
       {/* Modal Container */}
-      <div className="flex flex-col w-full max-w-160.5 bg-white/20 border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
+      <div className="flex flex-col w-full max-w-160.5 bg-card-glass-bg border-2 border-border-muted rounded-[26.75px] shadow-[0_42.8px_133.7px_rgba(0,0,0,0.5)] overflow-hidden">
         
         {/* Header Section */}
         <div className="flex flex-col items-start p-[32.1px_37.45px_26.75px] border-b-2 border-border-muted/30 w-full">
@@ -70,7 +70,7 @@ export function ApplicationModalStep2({ onClose, onNext, onBack, projectData, ap
               onChange={(e) => setAppData({ ...appData, introduction: e.target.value })}
               maxLength={1000}
               placeholder="Introduce yourself and explain why you're a great fit..."
-              className="w-full h-46.75 bg-black/20 border-2 border-black/5 rounded-2xl p-[18.73px_21.4px] text-[17.39px] text-white placeholder:text-text-muted resize-none focus:outline-none focus:border-primary-green transition-colors"
+              className="w-full h-46.75 bg-card-glass-dark border-2 border-glass-border rounded-2xl p-[18.73px_21.4px] text-[17.39px] text-white placeholder:text-text-muted resize-none focus:outline-none focus:bg-card-glass-active focus:border-primary-green transition-colors"
             />
           </div>
 

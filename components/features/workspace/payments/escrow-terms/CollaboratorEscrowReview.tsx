@@ -212,7 +212,7 @@ export default function CollaboratorEscrowReview({
             ) : (
               milestones.map((milestone: any, index: number) => {
                 const colorClass = BG_COLORS[index % BG_COLORS.length];
-                const isAssignedToMe = milestone.collaboratorIds?.includes(user?.id);
+                const isAssignedToMe = milestone.collaborators?.some((c: any) => c.userId === user?.id);
                 return (
                   <div key={milestone.id || index} className="flex justify-between items-center pb-2.5 border-b border-white/5">
                     <div className="flex flex-col gap-1">

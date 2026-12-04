@@ -559,7 +559,7 @@ export default function ChatWindow({
   return (
     <>
     <div
-      className={`flex flex-col bg-[#1A2328]/90 border border-white/10 rounded-[32px] p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden relative ${className}`}
+      className={`flex flex-col bg-glass-bg border border-white/10 rounded-4xl p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden relative ${className}`}
     >
       {/* Top Header / Recipient Bar */}
       <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-2 shrink-0">
@@ -621,7 +621,7 @@ export default function ChatWindow({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-white/50 hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-text-muted-theme hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             title="Close chat"
             aria-label="Close chat"
           >
@@ -637,7 +637,7 @@ export default function ChatWindow({
         className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-5 px-1 sm:px-2 pb-3 min-h-0"
       >
         {isFetchingNextPage && (
-          <div className="flex items-center justify-center py-2 text-xs text-white/50 gap-2">
+          <div className="flex items-center justify-center py-2 text-xs text-text-muted-theme gap-2">
             <div className="w-4 h-4 border-2 border-white/20 border-t-primary-green rounded-full animate-spin" />
             <span>Loading older messages...</span>
           </div>
@@ -654,7 +654,7 @@ export default function ChatWindow({
               <h4 className="font-bold text-sm text-white">
                 Message Request to {chatInfo?.name || "Collaborator"}
               </h4>
-              <p className="text-xs text-white/50 mt-1.5 leading-relaxed">
+              <p className="text-xs text-text-muted-theme mt-1.5 leading-relaxed">
                 Send an initial message to start a conversation. Once{" "}
                 {chatInfo?.name || "they"} accept
                 {chatInfo?.name ? "s" : ""} your request, you can chat freely.
@@ -665,7 +665,7 @@ export default function ChatWindow({
               <p className="text-sm font-semibold text-white/80">
                 No messages yet
               </p>
-              <p className="text-xs text-white/40 mt-1 max-w-xs">
+              <p className="text-xs text-text-muted-theme mt-1 max-w-xs">
                 Say hello to start the conversation!
               </p>
             </div>
@@ -709,8 +709,8 @@ export default function ChatWindow({
                   <div
                     className={`p-3.5 sm:p-4 rounded-[20px] shadow-sm relative text-sm leading-relaxed transition-all ${
                       isMe
-                        ? "bg-[#204F99] text-white rounded-br-[4px]"
-                        : "bg-white text-[#2B4B77] rounded-bl-[4px] font-medium"
+                        ? "bg-primary-blue text-white rounded-br-sm"
+                        : "bg-card-glass-dark text-foreground rounded-bl-sm font-medium"
                     }`}
                   >
                     {/* Quoted Reply Preview inside bubble */}
@@ -718,17 +718,17 @@ export default function ChatWindow({
                       <div
                         className={`mb-2.5 p-2.5 rounded-xl text-xs ${
                           isMe
-                            ? "bg-[#153B75] border-l-2 border-primary-green text-white/90"
-                            : "bg-slate-100 border-l-2 border-primary-green text-slate-700"
+                            ? "bg-primary-blue border-l-2 border-primary-green text-white/90"
+                            : "bg-white/10 border-l-2 border-primary-green text-foreground/80"
                         }`}
                       >
                         <span
-                          className={`font-semibold block text-[11px] mb-0.5 ${isMe ? "text-[#93C5FD]" : "text-[#2B4B77]"}`}
+                          className={`font-semibold block text-[11px] mb-0.5 ${isMe ? "text-sky-200" : "text-foreground"}`}
                         >
                           {msg.quoted.sender}
                         </span>
                         <span
-                          className={`line-clamp-2 text-[11px] ${isMe ? "text-white/80" : "text-slate-600"}`}
+                          className={`line-clamp-2 text-[11px] ${isMe ? "text-white/85" : "text-foreground/75"}`}
                         >
                           {msg.quoted.text}
                         </span>
@@ -739,7 +739,7 @@ export default function ChatWindow({
                       <VoiceNotePlayer
                         src={msg.voiceUrl}
                         durationSeconds={msg.voiceDuration || 0}
-                        variant={isMe ? "dark" : "light"}
+                        variant="dark"
                       />
                     ) : (
                       msg.content && <span>{msg.content}</span>
@@ -772,20 +772,20 @@ export default function ChatWindow({
                               key={i}
                               type="button"
                               onClick={() => setViewer({ url: att.url, name: att.name ?? null, mimeType: att.mimeType ?? null })}
-                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity text-left ${isMe ? "bg-[#153B75]" : "bg-slate-100"}`}
+                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity text-left ${isMe ? "bg-[#153B75]" : "bg-white-100"}`}
                             >
-                              <FileDocIcon className={`shrink-0 ${isMe ? "text-[#93C5FD]" : "text-[#2B4B77]"}`} />
+                              <FileDocIcon className={`shrink-0 ${isMe ? "text-sky-200" : "text-primary-green"}`} />
                               <div className="flex flex-col min-w-0 flex-1">
-                                <span className={`text-xs font-medium truncate ${isMe ? "text-white" : "text-[#2B4B77]"}`}>
+                                <span className={`text-xs font-medium truncate ${isMe ? "text-white" : "text-foreground"}`}>
                                   {att.name || "File"}
                                 </span>
                                 {att.size && (
-                                  <span className={`text-[11px] ${isMe ? "text-white/60" : "text-slate-500"}`}>
+                                  <span className={`text-[11px] ${isMe ? "text-white/75" : "text-foreground/70"}`}>
                                     {formatFileSize(att.size)}
                                   </span>
                                 )}
                               </div>
-                              <FiDownload size={14} className={`shrink-0 ${isMe ? "text-white/60" : "text-slate-400"}`} />
+                              <FiDownload size={14} className={`shrink-0 ${isMe ? "text-white/75" : "text-foreground/60"}`} />
                             </button>
                           );
                         })}
@@ -811,13 +811,13 @@ export default function ChatWindow({
                       currentUserId={user?.id}
                       onToggle={(emoji) => handleToggleReaction(msg.id, emoji)}
                       disabled={toggleReactionMutation.isPending || !activeChatId}
-                      variant={isMe ? "dark" : "light"}
+                      variant="dark"
                       align={isMe ? "right" : "left"}
                     />
                   )}
 
                   {/* Sender Name & Timestamp under bubble */}
-                  <span className="text-[11px] text-white/40 px-1 mt-0.5 font-medium">
+                  <span className="text-[11px] text-text-muted-theme px-1 mt-0.5 font-medium">
                     {msg.senderName} • {msg.time}
                   </span>
                 </div>
@@ -829,7 +829,7 @@ export default function ChatWindow({
             return (
               <React.Fragment key={`group-${msg.id || idx}`}>
                 <div className="flex items-center justify-center py-1">
-                  <span className="font-raleway text-xs text-white/50 font-medium px-3 py-1 rounded-full bg-white/5 border border-white/10">
+                  <span className="font-raleway text-xs text-text-muted-theme font-medium px-3 py-1 rounded-full bg-white/5 border border-white/10">
                     {formatDayLabel(msg.createdAt)}
                   </span>
                 </div>
@@ -849,10 +849,10 @@ export default function ChatWindow({
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="bg-white px-4 py-3 rounded-[20px] rounded-bl-[4px] flex items-center gap-1.5 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-[#2B4B77] animate-bounce" />
-              <span className="w-2 h-2 rounded-full bg-[#2B4B77] animate-bounce [animation-delay:0.2s]" />
-              <span className="w-2 h-2 rounded-full bg-[#2B4B77] animate-bounce [animation-delay:0.4s]" />
+            <div className="bg-card-glass-dark px-4 py-3 rounded-[20px] rounded-bl-[4px] flex items-center gap-1.5 shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-text-muted-theme animate-bounce" />
+              <span className="w-2 h-2 rounded-full bg-text-muted-theme animate-bounce [animation-delay:0.2s]" />
+              <span className="w-2 h-2 rounded-full bg-text-muted-theme animate-bounce [animation-delay:0.4s]" />
             </div>
           </div>
         )}
@@ -873,13 +873,13 @@ export default function ChatWindow({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={previewUrl} alt={file.name} className="w-5 h-5 rounded-full object-cover shrink-0" />
                 ) : (
-                  <FiFile size={12} className="shrink-0 text-white/50" />
+                  <FiFile size={12} className="shrink-0 text-text-muted-theme" />
                 )}
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => removeAttachment(idx)}
-                  className="shrink-0 text-white/40 hover:text-white transition-colors"
+                  className="shrink-0 text-text-muted-theme hover:text-white transition-colors"
                 >
                   <FiX size={12} />
                 </button>
@@ -887,7 +887,7 @@ export default function ChatWindow({
             );
           })}
           {isUploadingAttachments && (
-            <div className="flex items-center gap-1.5 text-xs text-white/50 px-2">
+            <div className="flex items-center gap-1.5 text-xs text-text-muted-theme px-2">
               <div className="w-3 h-3 border border-white/20 border-t-primary-green rounded-full animate-spin" />
               Uploading…
             </div>
@@ -897,7 +897,7 @@ export default function ChatWindow({
 
       {/* Attachment / voice error */}
       {(attachmentError) && (
-        <div className="text-[11px] text-rose-300 bg-rose-900/40 border border-rose-500/40 rounded-full px-3 py-1 mb-2 shrink-0 truncate">
+        <div className="text-[11px] text-rose-300 theme-light:text-rose-700 bg-rose-900/40 theme-light:bg-rose-100 border border-rose-500/40 rounded-full px-3 py-1 mb-2 shrink-0 truncate">
           {attachmentError}
         </div>
       )}
@@ -916,7 +916,7 @@ export default function ChatWindow({
           </div>
           <button
             onClick={() => setReplyToMessage(null)}
-            className="text-white/50 hover:text-white p-1 cursor-pointer"
+            className="text-text-muted-theme hover:text-white p-1 cursor-pointer"
           >
             <FiX size={14} />
           </button>
@@ -929,7 +929,7 @@ export default function ChatWindow({
         (isPendingRequestSent ||
           Boolean(sentRequestText) ||
           Boolean(chatInfo?.pendingRequest)) ? (
-          <div className="w-full flex items-center justify-between bg-black/40 border border-white/10 rounded-full px-5 py-3 text-xs text-white/70 shadow-inner">
+          <div className="w-full flex items-center justify-between bg-glass-bg border border-white/10 rounded-full px-5 py-3 text-xs text-white/70 shadow-inner">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <span className="truncate">
@@ -940,7 +940,7 @@ export default function ChatWindow({
                 to accept or ignore.
               </span>
             </div>
-            <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-full text-[11px] font-semibold shrink-0 ml-2">
+            <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/20 text-amber-300 theme-light:text-amber-800 rounded-full text-[11px] font-semibold shrink-0 ml-2">
               Pending
             </span>
           </div>
@@ -962,7 +962,7 @@ export default function ChatWindow({
                   type="button"
                   disabled={isRequestDraft || isUploadingAttachments}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-11 h-11 rounded-full bg-[#131A1F] border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:border-white/20 transition-all cursor-pointer shrink-0 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-11 h-11 rounded-full bg-glass-bg border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:border-white/20 transition-all cursor-pointer shrink-0 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Attach file"
                 >
                   <FileDocIcon />
@@ -973,7 +973,7 @@ export default function ChatWindow({
                   type="button"
                   onClick={startRecording}
                   disabled={!canUseVoice || isSendingVoice}
-                  className="w-11 h-11 rounded-full bg-[#131A1F] border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:border-white/20 transition-all cursor-pointer shrink-0 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-11 h-11 rounded-full bg-glass-bg border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:border-white/20 transition-all cursor-pointer shrink-0 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                   title={voiceRecorder.isSupported ? "Record voice note" : "Voice recording not supported in this browser"}
                 >
                   <FiMic size={18} />
@@ -983,7 +983,7 @@ export default function ChatWindow({
 
 
             {voiceRecorder.state === "recording" ? (
-              <div className="flex-1 flex items-center gap-3 bg-[#131A1F] border border-rose-500/40 rounded-full pl-5 pr-1.5 py-1.5 shadow-lg">
+              <div className="flex-1 flex items-center gap-3 bg-popover border border-rose-500/40 rounded-full pl-5 pr-1.5 py-1.5 shadow-lg">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
                 <span className="text-xs font-semibold text-white truncate">
                   Recording {formatDuration(voiceRecorder.elapsedSeconds)}
@@ -1010,18 +1010,18 @@ export default function ChatWindow({
                 </button>
               </div>
             ) : voiceRecorder.state === "stopped" && voiceRecorder.recording ? (
-              <div className="flex-1 flex items-center gap-3 bg-white rounded-full pl-3 pr-1.5 py-1.5 shadow-lg">
+              <div className="flex-1 flex items-center gap-3 bg-card-glass-bg border border-white/10 rounded-full pl-3 pr-1.5 py-1.5 shadow-lg">
                 <VoiceNotePlayer
                   src={voiceRecorder.recording.objectUrl}
                   durationSeconds={voiceRecorder.recording.durationSeconds}
-                  variant="light"
+                  variant="dark"
                   className="flex-1 min-w-0"
                 />
                 <button
                   type="button"
                   onClick={cancelRecording}
                   disabled={isSendingVoice}
-                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 disabled:opacity-40 flex items-center justify-center text-slate-500 transition-all cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 flex items-center justify-center text-white/70 transition-all cursor-pointer shrink-0"
                   title="Discard"
                   aria-label="Discard"
                 >
@@ -1031,7 +1031,7 @@ export default function ChatWindow({
                   type="button"
                   onClick={sendRecordedVoice}
                   disabled={isSendingVoice}
-                  className="w-9 h-9 rounded-full bg-[#22C55E] hover:bg-[#16A34A] active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-primary-green hover:bg-[#16A34A] active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer"
                   title="Send voice note"
                   aria-label="Send voice note"
                 >
@@ -1045,7 +1045,7 @@ export default function ChatWindow({
             ) : (
               <form
                 onSubmit={handleSendMessage}
-                className="flex-1 flex items-center bg-white rounded-full pl-5 pr-1.5 py-1.5 shadow-lg relative"
+                className="flex-1 flex items-center bg-card-glass-bg border border-white/10 rounded-full pl-5 pr-1.5 py-1.5 shadow-lg relative"
               >
               <input
                 type="text"
@@ -1059,7 +1059,7 @@ export default function ChatWindow({
                 disabled={
                   sendMessageMutation.isPending || sendRequestMutation.isPending
                 }
-                className="flex-1 bg-transparent border-none outline-none text-slate-800 font-medium text-xs sm:text-sm placeholder:text-slate-400 py-1.5 min-w-0 disabled:opacity-50"
+                className="flex-1 bg-transparent border-none outline-none text-foreground font-medium text-xs sm:text-sm placeholder:text-text-muted-theme py-1.5 min-w-0 disabled:opacity-50"
               />
 
               <button
@@ -1070,7 +1070,7 @@ export default function ChatWindow({
                   sendRequestMutation.isPending ||
                   isUploadingAttachments
                 }
-                className="w-9.5 h-9.5 rounded-full bg-[#22C55E] hover:bg-[#16A34A] active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer ml-2"
+                className="w-9.5 h-9.5 rounded-full bg-primary-green hover:bg-accent-green-success active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer ml-2"
                 title="Send message"
               >
                 {sendRequestMutation.isPending ? (
@@ -1082,7 +1082,7 @@ export default function ChatWindow({
             </form>
             )}
             {voiceError && (
-              <div className="absolute -top-7 left-16 right-4 text-[11px] text-rose-300 bg-rose-900/40 border border-rose-500/40 rounded-full px-3 py-1 truncate">
+              <div className="absolute -top-7 left-16 right-4 text-[11px] text-rose-300 theme-light:text-rose-700 bg-rose-900/40 theme-light:bg-rose-100 border border-rose-500/40 rounded-full px-3 py-1 truncate">
                 {voiceError}
               </div>
             )}

@@ -93,7 +93,7 @@ export default function SettingsSidebar({ activeTab, onTabChange }: SettingsSide
       </div>
 
       {/* DESKTOP SIDEBAR VIEW */}
-      <aside className="hidden lg:flex flex-col w-[310px] shrink-0 bg-white/10 rounded-[30px] overflow-hidden border border-white/5 shadow-2xl backdrop-blur-md">
+      <aside className="hidden lg:flex flex-col w-70 shrink-0 bg-white/10 rounded-[30px] overflow-hidden border border-white/5 shadow-2xl backdrop-blur-md">
         <div className="p-8 pb-6 flex items-center gap-4">
           <Link
             href="/profile"

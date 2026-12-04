@@ -144,7 +144,7 @@ export default function AuthLayout({
   );
 
   return (
-    <div className="flex min-h-screen bg-white overflow-hidden scrollbar-hide">
+    <div className="theme-locked flex min-h-screen bg-white overflow-hidden scrollbar-hide">
       {isSignup ? (
         <>
           {imagePanel}

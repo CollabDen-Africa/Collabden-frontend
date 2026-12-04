@@ -1,14 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SubmitEvidencePayload } from "@/types/dispute.types";
 import escrowService from "@/services/escrow.service";
 import { ConfigureEscrowPayload, SubmitMilestonePayload } from "@/types/api.types";
+import { handleApiError } from "@/lib/error-handler";
 
 export const useEscrow = () => {
   const queryClient = useQueryClient();
-
-  const invalidateProject = (projectId: string) => {
-    queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
-    queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
-  };
 
   const usePersonalEscrowPayments = (page = 1, limit = 20) =>
     useQuery({
@@ -20,12 +17,13 @@ export const useEscrow = () => {
     useMutation({
       mutationFn: ({ projectId, payload }: { projectId: string; payload: ConfigureEscrowPayload }) =>
         escrowService.configureEscrow(projectId, payload),
-      onSuccess: (_, { projectId }) => invalidateProject(projectId),
-      meta: { errorContext: "payments.escrowSave" },
+      onSuccess: (_, { projectId }) => {
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
+      },
+      onError: (error) => handleApiError(error),
     });
 
-  // NOTE: the status/escrow queries intentionally have no toast meta. A 404 here can
-  // simply mean "owner hasn't configured escrow yet", which the payments page handles itself.
   const useProjectEscrow = (projectId: string) =>
     useQuery({
       queryKey: ["escrow", "project", projectId],
@@ -44,26 +42,22 @@ export const useEscrow = () => {
     useMutation({
       mutationFn: ({ projectId, status, comment }: { projectId: string; status: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED"; comment?: string }) =>
         escrowService.approveEscrowProposal(projectId, status, comment),
-      onSuccess: (_, { projectId }) => invalidateProject(projectId),
-      // One hook, three actions: pick the wording from the status being submitted
-      meta: {
-        errorContext: (v: { status: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED" }) =>
-          v.status === "REJECTED"
-            ? "payments.escrowReject"
-            : v.status === "CHANGES_REQUESTED"
-              ? "payments.escrowRequestChanges"
-              : "payments.escrowApprove",
+      onSuccess: (_, { projectId }) => {
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
       },
+      onError: (error) => handleApiError(error),
     });
 
   const useFundEscrow = () =>
     useMutation({
       mutationFn: (projectId: string) => escrowService.fundEscrow(projectId),
       onSuccess: (_, projectId) => {
-        invalidateProject(projectId);
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
         queryClient.invalidateQueries({ queryKey: ["payments", "wallet"] });
       },
-      meta: { errorContext: "payments.escrowFund" },
+      onError: (error) => handleApiError(error),
     });
 
   const useMilestoneDetails = (projectId: string, milestoneId: string) =>
@@ -75,13 +69,15 @@ export const useEscrow = () => {
 
   const useSubmitMilestoneEvidence = () =>
     useMutation({
-      mutationFn: ({ projectId, milestoneId, payload }: { projectId: string; milestoneId: string; payload: SubmitMilestonePayload }) =>
+      mutationFn: ({ projectId, milestoneId, payload }: { projectId: string; milestoneId: string; payload: SubmitEvidencePayload }) =>
         escrowService.submitMilestoneEvidence(projectId, milestoneId, payload),
       onSuccess: (_, { projectId, milestoneId }) => {
-        invalidateProject(projectId);
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
         queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "milestone", milestoneId] });
       },
       meta: { errorContext: "escrow.submitEvidence" },
+      onError: (error) => handleApiError(error),
     });
 
   const useApproveMilestone = () =>
@@ -89,11 +85,13 @@ export const useEscrow = () => {
       mutationFn: ({ projectId, milestoneId }: { projectId: string; milestoneId: string }) =>
         escrowService.approveMilestone(projectId, milestoneId),
       onSuccess: (_, { projectId, milestoneId }) => {
-        invalidateProject(projectId);
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
         queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "milestone", milestoneId] });
         queryClient.invalidateQueries({ queryKey: ["payments", "wallet"] });
       },
       meta: { errorContext: "escrow.approveMilestone" },
+      onError: (error) => handleApiError(error),
     });
 
   const useRaiseMilestoneDispute = () =>
@@ -101,34 +99,42 @@ export const useEscrow = () => {
       mutationFn: ({ projectId, milestoneId, reason }: { projectId: string; milestoneId: string; reason: string }) =>
         escrowService.raiseMilestoneDispute(projectId, milestoneId, reason),
       onSuccess: (_, { projectId, milestoneId }) => {
-        invalidateProject(projectId);
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId] });
+        queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "status"] });
         queryClient.invalidateQueries({ queryKey: ["escrow", "project", projectId, "milestone", milestoneId] });
       },
       meta: { errorContext: "escrow.raiseDispute" },
+      onError: (error) => handleApiError(error),
     });
 
-  const useRemindCollaborator = () =>
-    useMutation({
+  const useRemindCollaborator = () => {
+    return useMutation({
       mutationFn: ({ projectId, userId }: { projectId: string; userId: string }) =>
         escrowService.remindCollaborator(projectId, userId),
-      meta: { errorContext: "escrow.remind" },
     });
-
-  const useRemoveEscrowCollaborator = () =>
-    useMutation({
+  };
+  
+  const useRemoveEscrowCollaborator = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
       mutationFn: ({ projectId, userId }: { projectId: string; userId: string }) =>
         escrowService.removeCollaborator(projectId, userId),
-      onSuccess: (_, { projectId }) => invalidateProject(projectId),
-      meta: { errorContext: "escrow.removeCollaborator" },
+      onSuccess: (_, variables) => {
+        queryClient.invalidateQueries({ queryKey: ["escrow", variables.projectId] });
+      },
     });
-
-  const useUpdateEscrowTerms = () =>
-    useMutation({
+  };
+  
+  const useUpdateEscrowTerms = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
       mutationFn: ({ projectId, payload }: { projectId: string; payload: any }) =>
         escrowService.updateEscrowTerms(projectId, payload),
-      onSuccess: (_, { projectId }) => invalidateProject(projectId),
-      meta: { errorContext: "payments.escrowSave" },
+      onSuccess: (_, variables) => {
+        queryClient.invalidateQueries({ queryKey: ["escrow", variables.projectId] });
+      },
     });
+  };
 
   return {
     usePersonalEscrowPayments,
@@ -143,6 +149,6 @@ export const useEscrow = () => {
     useRaiseMilestoneDispute,
     useRemindCollaborator,
     useRemoveEscrowCollaborator,
-    useUpdateEscrowTerms,
+    useUpdateEscrowTerms
   };
 };

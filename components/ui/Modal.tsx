@@ -41,7 +41,7 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div className="fixed inset-0 z-120 flex items-center justify-center p-4 sm:p-6 lg:p-8">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity animate-in fade-in duration-300"
@@ -54,7 +54,7 @@ export default function Modal({
         ref={modalRef}
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${maxWidth} max-h-[90vh] bg-black/40 backdrop-blur-2xl border border-white/15 rounded-[32px] lg:rounded-[40px] shadow-2xl overflow-y-auto custom-scrollbar z-10 animate-in fade-in zoom-in-95 duration-300 p-6 sm:p-8 lg:p-10 pt-14 sm:pt-16 lg:pt-16 ${className}`}
+        className={`relative w-full ${maxWidth} max-h-[90vh] bg-popover backdrop-blur-2xl border border-white/15 rounded-4xl lg:rounded-[40px] shadow-2xl overflow-y-auto custom-scrollbar z-10 animate-in fade-in zoom-in-95 duration-300 p-6 sm:p-8 lg:p-10 pt-14 sm:pt-16 lg:pt-16 ${className}`}
       >
         {showCloseButton && (
           <button

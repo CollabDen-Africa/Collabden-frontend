@@ -1,6 +1,6 @@
 import { proxyAxios } from "@/lib/axios";
 import { PROXY_ENDPOINTS } from "@/constants/api-endpoints";
-import type { RoyaltySettingsResponse, UpdateRoyaltySplitInput } from "@/types/royalty.types";
+import type { RoyaltySettingsResponse, RoyaltySplit, UpdateRoyaltySplitInput } from "@/types/royalty.types";
 
 const royaltyService = {
   /**
@@ -15,14 +15,25 @@ const royaltyService = {
    * Configure / update royalty splits for a project (Owner only).
    */
   updateProjectSplits: async (
-    projectId: string, 
-    splitsData: UpdateRoyaltySplitInput[]
-  ): Promise<RoyaltySettingsResponse> => {
-    const response = await proxyAxios.put(PROXY_ENDPOINTS.ROYALTIES.SPLITS(projectId), { 
-      splits: splitsData 
-    });
-    return response.data?.data || response.data;
-  }
-};
+     projectId: string,
+     splits: UpdateRoyaltySplitInput[],
+   ): Promise<RoyaltySettingsResponse> => {
+     const response = await proxyAxios.put(PROXY_ENDPOINTS.ROYALTIES.SPLITS(projectId), { splits });
+     return response.data?.data || response.data;
+   },
+ 
+   /** A collaborator accepts or rejects their own split. */
+   respondToSplit: async (
+     projectId: string,
+     decision: "ACCEPT" | "REJECT",
+     comment?: string,
+   ): Promise<RoyaltySplit> => {
+     const response = await proxyAxios.post(PROXY_ENDPOINTS.ROYALTIES.RESPOND(projectId), {
+       decision,
+       ...(comment?.trim() ? { comment: comment.trim() } : {}),
+     });
+     return response.data?.split || response.data?.data || response.data;
+   },
+ };
 
 export default royaltyService;

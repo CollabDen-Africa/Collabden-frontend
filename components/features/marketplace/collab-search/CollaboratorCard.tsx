@@ -106,7 +106,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
   };
 
   return (
-    <div className="relative w-full max-w-90.5 min-h-110.25 bg-black/15 border border-border-muted/15 rounded-[47px] flex flex-col mx-auto overflow-hidden">
+    <div className="relative w-full max-w-90.5 min-h-110.25 bg-card-glass-bg border border-border-muted/15 rounded-[47px] flex flex-col mx-auto overflow-hidden">
       
       {/* --- TOP SECTION --- */}
       <div className="flex flex-col items-center pt-13.25 px-5 relative flex-1">
@@ -131,7 +131,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
             </h3>
             {isVerified && <HiBadgeCheck className="text-primary-green shrink-0" />}
           </div>
-          <span className="font-sans font-light text-[11px] sm:text-[11.3px] leading-tight text-white/80 text-center mt-1.5">
+          <span className="font-sans font-light text-[11px] sm:text-[11.3px] leading-tight text-foreground/80 text-center mt-1.5">
             {role}
           </span>
         </div>
@@ -144,7 +144,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
         {/* Genres */}
         <div className="flex flex-wrap items-center justify-center gap-[7.5px] w-full mt-3.75">
           {genres.map((genre, idx) => (
-            <span key={idx} className="flex items-center justify-center px-2.25 py-[4.5px] bg-black/20 rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-white/60">
+            <span key={idx} className="flex items-center justify-center px-2.25 py-[4.5px] bg-black/20 rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-foreground/70">
               {genre}
             </span>
           ))}
@@ -155,7 +155,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
       <div className="w-full shrink-0">
         
         {/* Cutout */}
-        <div className="relative w-full h-35 bg-[radial-gradient(circle_at_50%_0px,transparent_25px,#0000006B_23px)] rounded-t-[23.5px] rounded-b-[42.3px] flex flex-col justify-start z-10">
+        <div className="relative w-full h-35 bg-[radial-gradient(circle_at_50%_0px,transparent_25px,var(--card-glass-dark)_23px)] rounded-t-[23.5px] rounded-b-[42.3px] flex flex-col justify-start z-10">
 
           {/* The Orb */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4.25 w-[34.7px] h-[34.7px] bg-primary-green rounded-full flex items-center justify-center z-20 shadow-[0_3px_8px_rgba(0,0,0,0.5)]">
@@ -163,7 +163,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
           </div>
 
           {/* Stats Row */}
-          <div className="w-full px-5.5 mt-4 mb-9.5 text-center text-[11px] text-white/60">Marketplace profile</div>
+          <div className="w-full px-5.5 mt-4 mb-9.5 text-center text-[11px] text-text-muted-theme">Marketplace profile</div>
 
           {/* Action Buttons Row */}
           <div className="w-full flex items-center justify-center gap-2.75 z-20 px-4">

@@ -8,7 +8,7 @@ export default function ProjectSuccessPage() {
     <div className="w-full min-h-screen flex items-center justify-center pb-20 pt-4 px-4 sm:px-6 lg:px-8">
       
       {/* Main Container */}
-      <div className="w-full max-w-[1008px] h-auto md:h-[858px] bg-foreground/20 backdrop-blur-md border-2 border-foreground rounded-[30px] md:rounded-[50px] p-6 sm:p-10 flex items-center justify-center shadow-2xl relative z-10">
+      <div className="w-full max-w-[1008px] h-auto md:h-[858px] bg-card-glass-bg backdrop-blur-md border-2 border-foreground rounded-[30px] md:rounded-[50px] p-6 sm:p-10 flex items-center justify-center shadow-2xl relative z-10">
         <div className="w-full max-w-[517px] flex flex-col items-center text-center gap-[48px]">
           
           {/* Top Section: Icon + Text */}

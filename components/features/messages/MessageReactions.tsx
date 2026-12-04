@@ -128,7 +128,7 @@ export default function MessageReactions({
 
         {pickerOpen && (
           <div
-            className={`absolute z-10 ${align === "right" ? "right-0" : "left-0"} bottom-full mb-1 bg-[#1A2328] border border-white/15 rounded-full shadow-xl px-2 py-1 flex gap-1`}
+            className={`absolute z-10 ${align === "right" ? "right-0" : "left-0"} bottom-full mb-1 bg-popover backdrop-blur-3xl border border-white/15 rounded-full shadow-xl px-2 py-1 flex gap-1`}
           >
             {DEFAULT_REACTION_EMOJIS.map((emoji) => (
               <button

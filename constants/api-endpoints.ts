@@ -111,6 +111,7 @@ export const API_ENDPOINTS = {
     EVIDENCE_REQUESTS: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/evidence-requests`,
     REQUEST_EVIDENCE: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/request-evidence`,
     DECISION: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/decision`,
+    
     AUDIT_LOGS: (id: string) => `${API_BASE_URL}/api/v1/admin/disputes/${id}/audit-logs`,
   },
   ADMIN_FINANCE: {
@@ -157,6 +158,7 @@ export const API_ENDPOINTS = {
   },
   DASHBOARD: {
     ROOT: `${API_BASE_URL}/api/v1/dashboard`,
+    SEARCH: `${API_BASE_URL}/api/v1/dashboard/search`,
   },
   ADMIN_DASHBOARD: {
     ROOT: `${API_BASE_URL}/api/v1/dashboard/admin`,
@@ -189,6 +191,7 @@ export const API_ENDPOINTS = {
     APPLICATIONS: (projectId: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/applications`,
     APPLICATION_STATUS: (projectId: string, applicationId: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/applications/${applicationId}/status`,
     METADATA: (id: string) => `${API_BASE_URL}/api/v1/projects/${id}/metadata`,
+    COMPLETE: (id: string) => `${API_BASE_URL}/api/v1/projects/${id}/complete`,
   },
   AGREEMENTS: {
     USER_LIST: `${API_BASE_URL}/api/v1/user/agreements`,
@@ -199,6 +202,8 @@ export const API_ENDPOINTS = {
     STATUS: (projectId: string, id: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/agreements/${id}/status`,
     SIGN: (projectId: string, id: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/agreements/${id}/sign`,
     ESIGN: (projectId: string, id: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/agreements/${id}/esign`,
+    CANCEL: (projectId: string, id: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/agreements/${id}/cancel`,
+    CANCEL_RESPOND: (projectId: string, id: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/agreements/${id}/cancel/respond`,
   },
   CONNECTIONS: {
     SEND_REQUEST: `${API_BASE_URL}/api/v1/user/connections/request`,
@@ -221,12 +226,18 @@ export const API_ENDPOINTS = {
     AVATAR: `${API_BASE_URL}/api/v1/user/profile/avatar`,
     AVATAR_UPLOAD: `${API_BASE_URL}/api/v1/user/profile/avatar/upload`,
     COMPLETENESS: `${API_BASE_URL}/api/v1/user/profile/completeness`,
+    PREFERENCES: `${API_BASE_URL}/api/v1/user/profile/preferences`,
+    INSIGHTS: `${API_BASE_URL}/api/v1/user/profile/insights`,
+    VIEW: (userId: string) => `${API_BASE_URL}/api/v1/user/profile/${userId}/view`,
     BROWSE: `${API_BASE_URL}/api/v1/user/profile/browse`,
     DETAIL: (userId: string) => `${API_BASE_URL}/api/v1/user/profile/${userId}`,
+    SHARED: (userId: string) => `${API_BASE_URL}/api/v1/user/profile/${userId}/shared-projects`,
     ENDORSE: (userId: string) => `${API_BASE_URL}/api/v1/user/profile/${userId}/endorsements`,
     PORTFOLIO: (userId: string) => `${API_BASE_URL}/api/v1/user/profile/portfolio/${userId}`,
     UPDATE_PORTFOLIO: (projectId: string) => `${API_BASE_URL}/api/v1/user/profile/portfolio/${projectId}`,
     PROJECT_ENDORSEMENT: (projectId: string) => `${API_BASE_URL}/api/v1/user/profile/portfolio/${projectId}/endorsements`,
+    ENDORSEMENT: (endorsementId: string) => `${API_BASE_URL}/api/v1/user/profile/endorsements/${endorsementId}`,
+    ENDORSEMENT_VISIBILITY: (endorsementId: string) => `${API_BASE_URL}/api/v1/user/profile/endorsements/${endorsementId}/visibility`,
   },
   MESSAGING: {
     SEND_REQUEST: `${API_BASE_URL}/api/v1/messaging/requests`,
@@ -300,6 +311,7 @@ export const API_ENDPOINTS = {
   },
   ROYALTIES: {
   SPLITS: (projectId: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/royalties`,
+    RESPOND: (projectId: string) => `${API_BASE_URL}/api/v1/projects/${projectId}/royalties/respond`,
   },
   ADMIN_SETTINGS: {
     USERS: `${API_BASE_URL}/api/v1/admin/settings/users`,
@@ -320,6 +332,7 @@ export const API_ENDPOINTS = {
 export const PROXY_ENDPOINTS = {
   DASHBOARD: {
     ROOT: '/dashboard',
+    SEARCH: '/dashboard/search',
   },
   NOTIFICATIONS: {
     LIST: '/notifications',
@@ -353,6 +366,7 @@ export const PROXY_ENDPOINTS = {
     UPDATE_APPLICATION_STATUS: (projectId: string, applicationId: string) => `/projects/${projectId}/applications/${applicationId}/status`,
     CANCEL_APPLICATION: (applicationId: string) => `/projects/applications/${applicationId}/cancel`,
     MY_APPLICATIONS: `/projects/applications/my-applications`,
+    COMPLETE: (id: string) => `/projects/${id}/complete`,
   },
   USER_SPACE: {
     LIST: '/user/space',
@@ -383,12 +397,18 @@ export const PROXY_ENDPOINTS = {
     AVATAR: '/user/profile/avatar',
     AVATAR_UPLOAD: '/user/profile/avatar/upload',
     COMPLETENESS: '/user/profile/completeness',
+    PREFERENCES: '/user/profile/preferences',
+    INSIGHTS: '/user/profile/insights',
+    VIEW: (userId: string) => `/user/profile/${userId}/view`,
     BROWSE: '/user/profile/browse',
     DETAIL: (userId: string) => `/user/profile/${userId}`,
+    SHARED:(userId: string) => `/user/profile/${encodeURIComponent(userId)}/shared-projects`,
     ENDORSE: (userId: string) => `/user/profile/${userId}/endorsements`,
     PORTFOLIO: (userId: string) => `/user/profile/portfolio/${userId}`,
     UPDATE_PORTFOLIO: (projectId: string) => `/user/profile/portfolio/${projectId}`,
     PROJECT_ENDORSEMENT: (projectId: string) => `/user/profile/portfolio/${projectId}/endorsements`,
+    ENDORSEMENT: (endorsementId: string) => `/user/profile/endorsements/${encodeURIComponent(endorsementId)}`,
+    ENDORSEMENT_VISIBILITY: (endorsementId: string) => `/user/profile/endorsements/${encodeURIComponent(endorsementId)}/visibility`,
   },
   NOTIFICATION_SETTINGS: {
     ROOT: '/notification-settings',
@@ -443,6 +463,7 @@ export const PROXY_ENDPOINTS = {
   },
   ESCROW: {
     MY_PAYMENTS: '/projects/escrow/my-payments',
+    DISPUTES_RESOLVE: (milestoneId: string) => `/projects/escrow/disputes/${milestoneId}/resolve`,
     CONFIGURE: (projectId: string) => `/projects/${projectId}/escrow`,
     DETAIL: (projectId: string) => `/projects/${projectId}/escrow`,
     STATUS: (projectId: string) => `/projects/${projectId}/escrow/status`,
@@ -453,7 +474,7 @@ export const PROXY_ENDPOINTS = {
     MILESTONE_SUBMIT: (projectId: string, milestoneId: string) => `/projects/${projectId}/escrow/milestones/${milestoneId}/submit`,
     MILESTONE_APPROVE: (projectId: string, milestoneId: string) => `/projects/${projectId}/escrow/milestones/${milestoneId}/approve`,
     MILESTONE_DISPUTE: (projectId: string, milestoneId: string) => `/projects/${projectId}/escrow/milestones/${milestoneId}/dispute`,
-    REMIND_COLLABORATOR: (projectId: string, userId: string) => '/projects/${projectId}/escrow/collaborators/${userId}/remind',
+    REMIND_COLLABORATOR: (projectId: string, userId: string) => `/projects/${projectId}/escrow/collaborators/${userId}/remind`,
     REMOVE_COLLABORATOR: (projectId: string, userId: string) => `/projects/${projectId}/escrow/collaborators/${userId}`,
     UPDATE_TERMS: (projectId: string) => `/projects/${projectId}/escrow`, 
   },
@@ -465,12 +486,15 @@ export const PROXY_ENDPOINTS = {
     STATUS: (projectId: string, id: string) => `/projects/${projectId}/agreements/${id}/status`,
     SIGN: (projectId: string, id: string) => `/projects/${projectId}/agreements/${id}/sign`,
     ESIGN: (projectId: string, id: string) => `/projects/${projectId}/agreements/${id}/esign`,
+    CANCEL: (projectId: string, id: string) => `/projects/${projectId}/agreements/${id}/cancel`,
+    CANCEL_RESPOND: (projectId: string, id: string) => `/projects/${projectId}/agreements/${id}/cancel/respond`,
   },
   NINJA_KYC: {
     IDENTIFY: '/user/kyc/identify',
   },
   ROYALTIES: {
     SPLITS: (projectId: string) => `/projects/${projectId}/royalties`,
+    RESPOND: (projectId: string) => `/projects/${projectId}/royalties/respond`,
   },
   ONBOARDING: '/user/onboarding',
 };

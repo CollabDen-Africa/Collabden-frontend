@@ -1,6 +1,7 @@
 "use client";
 
-import PendingInvitesBanner from "@/components/projects/PendingInvitesBanner";
+import { ProjectInvitations } from "@/components/features/marketplace/project-marketplace/ui-parts/ProjectInvitations";
+import { ApplicationTracker } from "@/components/features/marketplace/project-marketplace/ui-parts/ApplicationTracker";
 import React from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
@@ -103,7 +104,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="w-full max-w-[1200px] mx-auto flex flex-col gap-6 md:gap-8 pt-4 pb-10">
+    <div className="w-full max-w-300 mx-auto flex flex-col gap-6 md:gap-8 pt-4 pb-10">
 
       {/* Page Title & Action Bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -126,7 +127,10 @@ export default function ProjectsPage() {
         </Button>
       </div>
 
-      <PendingInvitesBanner />
+      <ProjectInvitations />
+
+      {/* Applications tracker */}
+      <ApplicationTracker limit={3} hideWhenEmpty />
 
       {/* Loading State */}
       {isLoading && (
@@ -139,7 +143,7 @@ export default function ProjectsPage() {
       {!isLoading && projects.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 gap-6 animate-in fade-in duration-500">
           {/* Empty state icon */}
-          <div className="w-[100px] h-[100px] bg-foreground/10 border border-foreground/10 rounded-full flex items-center justify-center">
+          <div className="w-25 h-25 bg-card-glass-bg border border-foreground/10 rounded-full flex items-center justify-center">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-foreground/30">
               <path d="M2 10v3" />
               <path d="M6 6v11" />
@@ -153,7 +157,7 @@ export default function ProjectsPage() {
             <h2 className="font-sans font-semibold text-[20px] md:text-[24px] text-foreground">
               No active projects
             </h2>
-            <p className="font-sans font-medium text-[14px] md:text-[16px] text-foreground/50 max-w-[360px]">
+            <p className="font-sans font-medium text-[14px] md:text-[16px] text-foreground/50 max-w-90">
               Create your first project to start collaborating with your team
             </p>
           </div>
@@ -162,7 +166,7 @@ export default function ProjectsPage() {
             icon={HiPlus}
             iconPosition="left"
             onClick={() => router.push(ROUTES.PROJECTS.CREATE)}
-            className="h-[48px] px-8"
+            className="h-12 px-8"
           >
             <span className="font-sans font-semibold text-[16px]">Create Project</span>
           </Button>
@@ -177,7 +181,7 @@ export default function ProjectsPage() {
             /* Project Card */
             <div
               key={project.id}
-              className="w-full bg-foreground/10 border border-foreground/10 backdrop-blur-md rounded-[30px] p-6 sm:p-8 flex flex-col gap-6 md:gap-8 hover:bg-foreground/12 transition-colors"
+              className="w-full bg-glass-bg border border-foreground/10 backdrop-blur-md rounded-[30px] p-6 sm:p-8 flex flex-col gap-6 md:gap-8 hover:bg-foreground/12 transition-colors"
             >
 
               {/* Top Half: Icon, Titles, Status, Collaborators */}

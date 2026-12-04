@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import Avatar from "@/components/ui/Avatar";
 import VerificationPanel from "@/components/features/profile/VerificationPanel";
 import ThemePreference from "@/components/features/profile/ThemePreference";
+import { useUpdateThemePreference } from "@/hooks/profile/usePreferences";
+import { THEME_LOCAL_ONLY_KEY, toBackendTheme, type Theme } from "@/lib/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useProfile } from "@/hooks/profile/useProfile";
 import profileService from "@/services/profile.service";
@@ -141,20 +143,29 @@ console.log("Profile data:", profile);
   };
 
   // --- Theme Handler ---
-  const handleBackendThemeSync = async (newTheme: string) => {
-        await updateProfileMutation.mutateAsync({
-          themePreference: newTheme,
-        });
-        showToast("Theme preference saved.", "success");
-    };
-
-  if (isLoading) {
-    return (
-      <div className="w-full flex items-center justify-center py-20 text-white">
-        <FiLoader className="animate-spin text-primary-green" size={32} />
-      </div>
-    );
-  }
+  const updateThemeMutation = useUpdateThemePreference();
+   const handleBackendThemeSync = async (newTheme: Theme) => {
+     try {
+       await updateThemeMutation.mutateAsync(toBackendTheme(newTheme));
+       showToast("Theme preference saved.", "success");
+     } catch (error) {
+       if (newTheme === "default") {
+         // The backend enum may not include DEFAULT yet: keep it on this device instead of failing.
+         try { localStorage.setItem(THEME_LOCAL_ONLY_KEY, "1"); } catch {}
+         showToast("Default theme applied on this device.", "success");
+         return;
+       }
+       showToast("We couldn't save your theme to your account. It's applied on this device only.", "error");
+     }
+   };
+ 
+   if (isLoading) {
+     return (
+       <div className="w-full flex items-center justify-center py-20 text-white">
+         <FiLoader className="animate-spin text-primary-green" size={32} />
+       </div>
+     );
+   }
 
   return (
     <div className="flex flex-col w-full flex-1 gap-8.75 relative">
@@ -285,9 +296,9 @@ console.log("Profile data:", profile);
 
       {/* Theme Preference Card */}
       <ThemePreference 
-        initialTheme={profile?.themePreference} 
-        onThemeChange={handleBackendThemeSync} 
-        />
+              initialTheme={(profile as { theme?: string } | undefined)?.theme} 
+              onThemeChange={handleBackendThemeSync} 
+              />
 
       {/* Toast Notification */}
       {toast && (

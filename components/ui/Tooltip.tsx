@@ -1,4 +1,5 @@
-import React from 'react';
+"use client";
+import React, { useEffect, useRef } from 'react';
 
 export interface OnboardingTooltipProps {
   step: number;
@@ -13,6 +14,12 @@ export interface OnboardingTooltipProps {
   arrowOffset?: string;
   showArrow?: boolean;
   isLastStep?: boolean;
+  /**
+   * Breakpoint where 'right-of' / 'left-of' switch from sitting below/above the anchor to sitting
+   * beside it. Use 'xl' when the anchor is full-width below xl (e.g. the dashboard header), so the
+   * tooltip isn't pushed off-screen on 1024-1279px screens. Default 'lg'.
+   */
+  sideFrom?: 'lg' | 'xl';
 }
 
 export default function OnboardingTooltip({
@@ -27,39 +34,58 @@ export default function OnboardingTooltip({
   mobileDirection = 'bottom', 
   arrowOffset,
   showArrow = true,
-  isLastStep = false
+  isLastStep = false,
+  sideFrom = 'lg'
 }: OnboardingTooltipProps) {
-  
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Jump to each step: bring the tooltip into view when its step starts. Waits for the mobile
+  // drawer / layout to settle, and skips tooltips inside fixed containers (the drawer, the
+  // desktop sidebar) because those are always on screen.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const el = ref.current;
+      if (!el) return;
+      for (let n: HTMLElement | null = el; n; n = n.parentElement) {
+        if (getComputedStyle(n).position === 'fixed') return;
+      }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [step]);
+
+  const xl = sideFrom === 'xl';
   const isAbove = direction === 'above';
   const isLeft = direction === 'left-of';
   const isRight = direction === 'right-of';
   
   return (
     // 220px on mobile to fit inside the Sidebar drawer
-    <div className={`z-[100] w-[220px] sm:w-[320px] xl:w-[374px] animate-in fade-in zoom-in-95 duration-500
+    <div ref={ref} data-tour-step={step} className={`z-[100] w-[220px] sm:w-[320px] xl:w-[374px] animate-in fade-in zoom-in-95 duration-500
       ${direction === 'none' ? 'relative mx-auto' : 'absolute'}
       
       ${/* ABOVE: Stays above on both mobile & desktop */ ''}
       ${isAbove ? 'bottom-[calc(100%+15px)] right-0' : ''}
       
       ${/* RIGHT-OF: Desktop sits right and vertically centers itself */ ''}
-      ${isRight ? 'lg:left-[calc(100%+20px)] lg:top-18 lg:-translate-y-1/2' : ''}
+      ${isRight ? (xl ? 'xl:left-[calc(100%+20px)] xl:top-18 xl:-translate-y-1/2' : 'lg:left-[calc(100%+20px)] lg:top-18 lg:-translate-y-1/2') : ''}
       ${/* RIGHT-OF: Mobile Logic */ ''}
-      ${isRight && mobileDirection === 'bottom' ? 'max-lg:top-[calc(100%+15px)] max-lg:left-0' : ''}
-      ${isRight && mobileDirection === 'top' ? 'max-lg:bottom-[calc(100%+15px)] max-lg:left-0' : ''}
+      ${isRight && mobileDirection === 'bottom' ? (xl ? 'max-xl:top-[calc(100%+15px)] max-xl:left-0' : 'max-lg:top-[calc(100%+15px)] max-lg:left-0') : ''}
+      ${isRight && mobileDirection === 'top' ? (xl ? 'max-xl:bottom-[calc(100%+15px)] max-xl:left-0' : 'max-lg:bottom-[calc(100%+15px)] max-lg:left-0') : ''}
       
       ${/* LEFT-OF: Desktop sits left and vertically centers itself */ ''}
-      ${isLeft ? 'lg:right-[calc(100%+20px)] lg:top-1/2 lg:-translate-y-1/2' : ''}
+      ${isLeft ? (xl ? 'xl:right-[calc(100%+20px)] xl:top-1/2 xl:-translate-y-1/2' : 'lg:right-[calc(100%+20px)] lg:top-1/2 lg:-translate-y-1/2') : ''}
       ${/* LEFT-OF: Mobile Logic */ ''}
-      ${isLeft && mobileDirection === 'bottom' ? 'max-lg:top-[calc(100%+15px)] max-lg:right-0' : ''}
-      ${isLeft && mobileDirection === 'top' ? 'max-lg:bottom-[calc(100%+15px)] max-lg:right-0' : ''}
+      ${isLeft && mobileDirection === 'bottom' ? (xl ? 'max-xl:top-[calc(100%+15px)] max-xl:right-0' : 'max-lg:top-[calc(100%+15px)] max-lg:right-0') : ''}
+      ${isLeft && mobileDirection === 'top' ? (xl ? 'max-xl:bottom-[calc(100%+15px)] max-xl:right-0' : 'max-lg:bottom-[calc(100%+15px)] max-lg:right-0') : ''}
     `}>
       <div className="relative bg-black/90 backdrop-blur-xl border-[0.5px] border-primary-green rounded-[30px] p-[16px] sm:p-[26px] flex flex-col items-center gap-[16px] sm:gap-[24px] shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
         
         {/* MOBILE ARROWS */}
         {showArrow && direction !== 'none' && (
           <div 
-            className={`lg:hidden absolute w-[16px] h-[16px] bg-[#1a1a1a] border-primary-green transform rotate-45
+            className={`${xl ? 'xl:hidden' : 'lg:hidden'} absolute w-[16px] h-[16px] bg-[#1a1a1a] border-primary-green transform rotate-45
               ${(isAbove || mobileDirection === 'top') ? 'border-r-[0.5px] border-b-[0.5px] -bottom-[8px]' : 'border-l-[0.5px] border-t-[0.5px] -top-[8px]'}
               ${(isRight || isAbove) ? 'left-[30px]' : ''}
               ${isLeft ? 'right-[30px]' : ''}
@@ -70,7 +96,7 @@ export default function OnboardingTooltip({
         {/* DESKTOP ARROWS */}
         {showArrow && direction !== 'none' && (
           <div 
-            className={`hidden lg:block absolute w-[16px] h-[16px] bg-[#1a1a1a] border-primary-green transform
+            className={`${xl ? 'hidden xl:block' : 'hidden lg:block'} absolute w-[16px] h-[16px] bg-[#1a1a1a] border-primary-green transform
               ${isAbove ? 'border-r-[0.5px] border-b-[0.5px] rotate-45 -bottom-[8px]' : ''}
               ${isLeft ? 'border-r-[0.5px] border-t-[0.5px] rotate-45 -right-[8px]' : ''}
               ${isRight ? 'border-l-[0.5px] border-t-[0.5px] -rotate-45 -left-[8px]' : ''}

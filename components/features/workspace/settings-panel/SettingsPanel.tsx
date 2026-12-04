@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   FiX,
   FiInfo,
@@ -36,12 +36,15 @@ interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
   project?: Project;
+  /** Open straight into this tab (e.g. "app" for Applications) when the panel opens. */
+  initialTab?: string | null;
 }
 
 export default function SettingsPanel({
   isOpen,
   onClose,
   project,
+  initialTab = null,
 }: SettingsPanelProps) {
   // State to track which settings tab is currently open
   const [activeTab, setActiveTab] = useState<string | null>(null);
@@ -58,6 +61,13 @@ export default function SettingsPanel({
     setTimeout(() => setToast(null), 3500);
   };
 
+  // Deep links: jump to the requested tab whenever the panel is opened with one
+  useEffect(() => {
+    if (isOpen && initialTab && SETTINGS_OPTIONS.some((o) => o.id === initialTab)) {
+      setActiveTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
+
   const handleTabSuccess = (
     message: string = "Project updated successfully."
   ) => {
@@ -71,15 +81,14 @@ export default function SettingsPanel({
     <>
       {/* Mobile Backdrop for Settings Drawer */}
       <div
-        className="fixed inset-0 bg-black/60 z-[90] lg:hidden backdrop-blur-sm animate-in fade-in duration-300"
+        className="fixed inset-0 bg-black/60 z-90 lg:hidden backdrop-blur-sm animate-in fade-in duration-300"
         onClick={onClose}
       />
 
       <div className="flex h-full items-start justify-end shrink-0">
         {/* Settings Navigation Sidebar */}
         <aside
-          className="fixed inset-y-0 right-0 z-[100] w-[85vw] sm:w-[322px] bg-[#121A1F]/95 border-l border-white/10 p-[26px_17px] shadow-2xl animate-in slide-in-from-right-8 duration-300 flex flex-col shrink-0
-                          lg:sticky lg:top-6 lg:inset-auto lg:z-auto lg:w-[322px] lg:h-auto lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto lg:bg-black/20 lg:border lg:border-white/5 lg:rounded-[30px] lg:shadow-none custom-scrollbar"
+          className="fixed inset-y-0 right-0 z-100 w-[85vw] sm:w-80.5 bg-card-glass-dark border-l border-white/10 p-[26px_17px] shadow-2xl animate-in slide-in-from-right-8 duration-300 flex flex-col shrink-0 lg:sticky lg:top-6 lg:inset-auto lg:z-auto lg:w-80.5 lg:h-auto lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto lg:border lg:border-white/5 lg:rounded-[30px] lg:shadow-none custom-scrollbar"
         >
           <div className="flex justify-between items-center mb-8">
             <h2 className="font-sans font-bold text-[18px] text-white">
@@ -109,7 +118,7 @@ export default function SettingsPanel({
                 >
                   <div className="flex items-center gap-4">
                     <div
-                      className={`w-[30px] h-[30px] rounded-[10px] flex items-center justify-center border transition-colors ${
+                      className={`w-7.5 h-7.5 rounded-[10px] flex items-center justify-center border transition-colors ${
                         isActive
                           ? "bg-primary-green text-white border-primary-green/50"
                           : "bg-white/15 text-white border-white/10"
@@ -200,7 +209,7 @@ export default function SettingsPanel({
 
         {toast && (
           <div
-            className={`fixed bottom-6 right-6 z-[999] flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-semibold shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-4 border ${
+            className={`fixed bottom-6 right-6 z-999 flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-semibold shadow-2xl backdrop-blur-md transition-all animate-in fade-in slide-in-from-bottom-4 border ${
               toast.tone === "success"
                 ? "bg-primary-green/20 border-primary-green/50 text-white"
                 : "bg-red-500/20 border-red-500/50 text-white"
@@ -208,7 +217,7 @@ export default function SettingsPanel({
           >
             {toast.tone === "success" ? (
               <div className="w-5 h-5 rounded-full bg-primary-green flex items-center justify-center text-black shrink-0">
-                <FiCheck size={12} className="stroke-[3]" />
+                <FiCheck size={12} className="stroke-3" />
               </div>
             ) : (
               <div className="w-5 h-5 rounded-full bg-red-500 flex items-center justify-center text-white shrink-0">
