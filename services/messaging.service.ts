@@ -77,7 +77,13 @@ const messagingService = {
    * Send a direct message / voice note in a chat.
    */
   sendDirectMessage: async (chatId: string, payload: SendMessagePayload): Promise<DirectMessage> => {
-    const response = await proxyAxios.post(PROXY_ENDPOINTS.MESSAGING.MESSAGES(chatId), payload);
+    const sanitized = payload.attachments
+      ? {
+          ...payload,
+          attachments: payload.attachments.map(({ previewUrl: _p, ...rest }) => rest),
+        }
+      : payload;
+    const response = await proxyAxios.post(PROXY_ENDPOINTS.MESSAGING.MESSAGES(chatId), sanitized);
     return response.data?.data || response.data;
   },
 

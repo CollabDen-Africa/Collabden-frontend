@@ -43,6 +43,7 @@ export interface AttachmentInput {
   name?: string | null;
   mimeType?: string | null;
   size?: number | null;
+  previewUrl?: string;
 }
 
 export interface DirectMessage {
@@ -53,6 +54,7 @@ export interface DirectMessage {
   voiceUrl?: string | null;
   voiceDuration?: number | null;
   parentId?: string | null;
+  parent?: DirectMessage | null;
   createdAt: string;
   updatedAt: string;
   reactions?: MessageReaction[];

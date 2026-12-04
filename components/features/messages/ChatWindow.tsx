@@ -15,6 +15,8 @@ import { MAX_DM_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE } from "@/types/me
 import type { DirectMessageItem } from "./DirectMessagesList";
 import VoiceNotePlayer from "./VoiceNotePlayer";
 import MessageReactions from "./MessageReactions";
+import MessagesSkeleton from "./MessagesSkeleton";
+import FileViewerOverlay from "@/components/features/my-space/FileViewerOverlay";
 import { useRealtime, useTypingStatus } from "@/context/RealtimeContext";
 
 const formatDuration = (totalSeconds: number) => {
@@ -132,6 +134,7 @@ export default function ChatWindow({
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
+  const [viewer, setViewer] = useState<{ url: string; name: string | null; mimeType: string | null } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -221,6 +224,8 @@ export default function ChatWindow({
     setInputText("");
     setReplyToMessage(null);
     setVoiceError(null);
+    setAttachmentFiles([]);
+    setAttachmentError(null);
     voiceRecorder.reset();
     // We intentionally omit voiceRecorder from deps to avoid resetting on every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -525,7 +530,13 @@ export default function ChatWindow({
           uploadedAttachments = await Promise.all(
             filesToUpload.map(async (file) => {
               const res = await messagingService.uploadAttachment(file);
-              return { url: res.path, name: res.name, mimeType: res.mimeType, size: res.size };
+              return {
+                url: res.path,
+                name: res.name,
+                mimeType: res.mimeType,
+                size: res.size,
+                previewUrl: res.signedUrl,
+              };
             })
           );
         } catch (err: any) {
@@ -546,6 +557,7 @@ export default function ChatWindow({
   };
 
   return (
+    <>
     <div
       className={`flex flex-col bg-glass-bg border border-white/10 rounded-4xl p-5 sm:p-6 shadow-2xl backdrop-blur-md overflow-hidden relative ${className}`}
     >
@@ -632,12 +644,7 @@ export default function ChatWindow({
         )}
 
         {isLoading ? (
-          <div className="flex-1 flex flex-col justify-center items-center py-20 gap-3">
-            <div className="w-7 h-7 border-2 border-white/20 border-t-primary-green rounded-full animate-spin" />
-            <span className="text-xs text-text-muted-theme font-medium">
-              Loading messages...
-            </span>
-          </div>
+          <MessagesSkeleton />
         ) : messagesList.length === 0 ? (
           isRequestDraft ? (
             <div className="flex-1 flex flex-col justify-center items-center py-16 text-center px-4 max-w-sm mx-auto animate-in fade-in duration-200">
@@ -745,24 +752,27 @@ export default function ChatWindow({
                           const isImage = att.mimeType?.startsWith("image/");
                           if (isImage) {
                             return (
-                              <a key={i} href={att.url} target="_blank" rel="noopener noreferrer" className="block">
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => setViewer({ url: att.url, name: att.name ?? null, mimeType: att.mimeType ?? null })}
+                                className="block text-left"
+                              >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={att.url}
                                   alt={att.name || "Image"}
                                   className="rounded-xl max-w-[220px] max-h-52 object-cover cursor-pointer hover:opacity-90 transition-opacity"
                                 />
-                              </a>
+                              </button>
                             );
                           }
                           return (
-                            <a
+                            <button
                               key={i}
-                              href={att.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download={att.name || true}
-                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity ${isMe ? "bg-[#153B75]" : "bg-white/10"}`}
+                              type="button"
+                              onClick={() => setViewer({ url: att.url, name: att.name ?? null, mimeType: att.mimeType ?? null })}
+                              className={`flex items-center gap-2.5 p-2.5 rounded-xl hover:opacity-80 transition-opacity text-left ${isMe ? "bg-[#153B75]" : "bg-slate-100"}`}
                             >
                               <FileDocIcon className={`shrink-0 ${isMe ? "text-sky-200" : "text-primary-green"}`} />
                               <div className="flex flex-col min-w-0 flex-1">
@@ -1055,9 +1065,10 @@ export default function ChatWindow({
               <button
                 type="submit"
                 disabled={
-                  !inputText.trim() ||
+                  (!inputText.trim() && attachmentFiles.length === 0) ||
                   sendMessageMutation.isPending ||
-                  sendRequestMutation.isPending
+                  sendRequestMutation.isPending ||
+                  isUploadingAttachments
                 }
                 className="w-9.5 h-9.5 rounded-full bg-primary-green hover:bg-accent-green-success active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer ml-2"
                 title="Send message"
@@ -1079,5 +1090,28 @@ export default function ChatWindow({
         )}
       </div>
     </div>
+    <FileViewerOverlay
+      isOpen={!!viewer}
+      onClose={() => setViewer(null)}
+      fileUrl={viewer?.url}
+      title={viewer?.name || "Attachment"}
+      mimeType={viewer?.mimeType}
+      typeLabel={viewer?.mimeType || "File"}
+      onDownload={viewer?.url ? async () => {
+        try {
+          const res = await fetch(viewer.url);
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = viewer.name || "attachment";
+          a.click();
+          URL.revokeObjectURL(blobUrl);
+        } catch {
+          window.open(viewer.url, "_blank");
+        }
+      } : undefined}
+    />
+    </>
   );
 }

@@ -115,8 +115,8 @@ const AgreementCard = ({
   onDelete,
   isDeleting,
   onRequestCancel,
-  onRespondCancel,
-  isRespondingCancel,
+  onRespondCancel: _onRespondCancel,
+  isRespondingCancel: _isRespondingCancel
   royaltyBlocker,
 }: {
   agreement: any;
@@ -481,11 +481,8 @@ export default function AgreementsOverviewPage() {
   const isUserVerified =
     fundingStatus === "unfunded" ? true : user?.identityVerified || false;
 
-  // Use KYC-verified legalName when available; fall back to profile first + last name
   const verifiedLegalName =
-    user?.legalName ||
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
-    undefined;
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") || undefined;
 
   const projectId = activeProject?.id || "";
   const ownerId: string | undefined = activeProject?.ownerId || activeProject?.owner?.id;
