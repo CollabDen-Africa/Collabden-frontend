@@ -15,6 +15,7 @@ import { MAX_DM_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE } from "@/types/me
 import type { DirectMessageItem } from "./DirectMessagesList";
 import VoiceNotePlayer from "./VoiceNotePlayer";
 import MessageReactions from "./MessageReactions";
+import MessagesSkeleton from "./MessagesSkeleton";
 import FileViewerOverlay from "@/components/features/my-space/FileViewerOverlay";
 import { useRealtime, useTypingStatus } from "@/context/RealtimeContext";
 
@@ -223,6 +224,8 @@ export default function ChatWindow({
     setInputText("");
     setReplyToMessage(null);
     setVoiceError(null);
+    setAttachmentFiles([]);
+    setAttachmentError(null);
     voiceRecorder.reset();
     // We intentionally omit voiceRecorder from deps to avoid resetting on every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -527,7 +530,13 @@ export default function ChatWindow({
           uploadedAttachments = await Promise.all(
             filesToUpload.map(async (file) => {
               const res = await messagingService.uploadAttachment(file);
-              return { url: res.path, name: res.name, mimeType: res.mimeType, size: res.size };
+              return {
+                url: res.path,
+                name: res.name,
+                mimeType: res.mimeType,
+                size: res.size,
+                previewUrl: res.signedUrl,
+              };
             })
           );
         } catch (err: any) {
@@ -635,12 +644,7 @@ export default function ChatWindow({
         )}
 
         {isLoading ? (
-          <div className="flex-1 flex flex-col justify-center items-center py-20 gap-3">
-            <div className="w-7 h-7 border-2 border-white/20 border-t-primary-green rounded-full animate-spin" />
-            <span className="text-xs text-white/40 font-medium">
-              Loading messages...
-            </span>
-          </div>
+          <MessagesSkeleton />
         ) : messagesList.length === 0 ? (
           isRequestDraft ? (
             <div className="flex-1 flex flex-col justify-center items-center py-16 text-center px-4 max-w-sm mx-auto animate-in fade-in duration-200">
@@ -1061,9 +1065,10 @@ export default function ChatWindow({
               <button
                 type="submit"
                 disabled={
-                  !inputText.trim() ||
+                  (!inputText.trim() && attachmentFiles.length === 0) ||
                   sendMessageMutation.isPending ||
-                  sendRequestMutation.isPending
+                  sendRequestMutation.isPending ||
+                  isUploadingAttachments
                 }
                 className="w-9.5 h-9.5 rounded-full bg-[#22C55E] hover:bg-[#16A34A] active:scale-95 disabled:opacity-40 flex items-center justify-center text-white transition-all shadow-md shrink-0 cursor-pointer ml-2"
                 title="Send message"

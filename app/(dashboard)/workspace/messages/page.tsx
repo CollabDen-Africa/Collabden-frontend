@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FiSend, FiMic, FiX, FiPaperclip } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
 import VoiceNotePlayer from "@/components/features/messages/VoiceNotePlayer";
+import MessagesSkeleton from "@/components/features/messages/MessagesSkeleton";
 import FileViewerOverlay from "@/components/features/my-space/FileViewerOverlay";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuth } from "@/context/AuthContext";
@@ -53,10 +54,47 @@ export default function MessagesPage() {
   const hasActiveCollaborators = activeCollaborators.length > 0;
   const isSoloProject = !isLoading && !!currentProject && !hasActiveCollaborators;
 
+  const senderLookup = useMemo(() => {
+    const map = new Map<string, { id: string; displayName?: string | null; legalName?: string | null; email?: string | null; avatarUrl?: string | null }>();
+    const owner = currentProject?.owner;
+    if (owner?.id) {
+      map.set(owner.id, {
+        id: owner.id,
+        displayName: owner.displayName ?? null,
+        legalName: (owner as any).legalName ?? null,
+        email: owner.email ?? null,
+        avatarUrl: owner.avatarUrl ?? null,
+      });
+    }
+    (currentProject?.collaborators || []).forEach((c: any) => {
+      const u = c.user;
+      if (u?.id && !map.has(u.id)) {
+        map.set(u.id, {
+          id: u.id,
+          displayName: u.displayName ?? null,
+          legalName: u.legalName ?? null,
+          email: u.email ?? null,
+          avatarUrl: u.avatarUrl ?? null,
+        });
+      }
+    });
+    if (user?.id && !map.has(user.id)) {
+      map.set(user.id, {
+        id: user.id,
+        displayName: (user as any).displayName ?? null,
+        legalName: (user as any).legalName ?? null,
+        email: user.email ?? null,
+        avatarUrl: user.avatarUrl ?? null,
+      });
+    }
+    return map;
+  }, [currentProject, user]);
+
   const messages = useMemo(
     () => [...(projectDetails?.messages || activeProject?.messages || [])]
+      .map((m: any) => (m.sender ? m : { ...m, sender: senderLookup.get(m.senderId) || m.sender }))
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
-    [projectDetails?.messages, activeProject?.messages],
+    [projectDetails?.messages, activeProject?.messages, senderLookup],
   );
 
   const [inputText, setInputText] = useState("");
@@ -81,6 +119,15 @@ export default function MessagesPage() {
   useEffect(() => {
     if (recorder.error) setSendError(recorder.error);
   }, [recorder.error]);
+
+  useEffect(() => {
+    setInputText("");
+    setAttachmentFiles([]);
+    setAttachmentError(null);
+    setSendError(null);
+    recorder.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
 
   const canSend = !!projectId && hasActiveCollaborators && !sendMessage.isPending && !isSendingVoice && !isUploadingAttachments;
 
@@ -344,7 +391,7 @@ export default function MessagesPage() {
           </div>
         )}
         <div ref={scrollRef} className="flex-1 overflow-y-auto custom-scrollbar p-6 flex flex-col gap-8 pb-[104px]">
-          {isLoading && <p className="text-center text-sm text-white/60 py-8">Loading messages…</p>}
+          {isLoading && <MessagesSkeleton />}
           {!isLoading && messages.length === 0 && (
             <p className="text-center text-sm text-white/60 py-8">
               {isSoloProject ? "No collaborators in this project yet." : "No messages in this project yet."}

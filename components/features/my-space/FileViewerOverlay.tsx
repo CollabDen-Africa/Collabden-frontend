@@ -31,6 +31,22 @@ const isImageLike = (mime?: string | null, url?: string | null) => {
   return /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(path);
 };
 
+const OFFICE_MIME_HINTS = [
+  "wordprocessingml",
+  "spreadsheetml",
+  "presentationml",
+  "msword",
+  "ms-excel",
+  "ms-powerpoint",
+];
+
+const isOfficeLike = (mime?: string | null, url?: string | null) => {
+  const m = mime?.toLowerCase() || "";
+  if (OFFICE_MIME_HINTS.some((hint) => m.includes(hint))) return true;
+  const path = url?.split("?")[0].toLowerCase() || "";
+  return /\.(docx?|xlsx?|pptx?)$/.test(path);
+};
+
 export default function FileViewerOverlay({
   isOpen,
   onClose,
@@ -50,7 +66,13 @@ export default function FileViewerOverlay({
 
   const canPreviewPdf = isPdfLike(mimeType, fileUrl);
   const canPreviewImage = isImageLike(mimeType, fileUrl);
-  const canPreview = (canPreviewPdf || canPreviewImage) && !!fileUrl && !previewError;
+  const canPreviewOffice = isOfficeLike(mimeType, fileUrl);
+  const canPreview =
+    (canPreviewPdf || canPreviewImage || canPreviewOffice) && !!fileUrl && !previewError;
+  const officeEmbedUrl =
+    canPreviewOffice && fileUrl
+      ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`
+      : null;
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 md:p-6 animate-in fade-in duration-300">
@@ -108,6 +130,15 @@ export default function FileViewerOverlay({
                   src={fileUrl!}
                   title={title || "File preview"}
                   className="w-full h-full"
+                  onError={() => setPreviewError(true)}
+                />
+              )}
+
+              {canPreview && canPreviewOffice && officeEmbedUrl && (
+                <iframe
+                  src={officeEmbedUrl}
+                  title={title || "Document preview"}
+                  className="w-full h-full bg-white"
                   onError={() => setPreviewError(true)}
                 />
               )}

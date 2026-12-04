@@ -67,16 +67,31 @@ export const useMessaging = () => {
         }>(infiniteKey);
         const previousChats = queryClient.getQueryData<DirectChat[]>(chatsKey);
 
+        const tempId = `temp-${Date.now()}`;
+        const parentMsg = payload.parentId
+          ? previousMessages.find((m) => m.id === payload.parentId) ||
+            previousInfinite?.pages.flat().find((m) => m.id === payload.parentId) ||
+            null
+          : null;
         const optimisticMsg: DirectMessage = {
-          id: `temp-${Date.now()}`,
+          id: tempId,
           chatId,
           senderId: user?.id || "me",
           content: payload.content || "",
           voiceUrl: payload.voiceUrl || null,
           voiceDuration: payload.voiceDuration || null,
           parentId: payload.parentId || null,
+          parent: parentMsg,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
+          attachments: (payload.attachments || []).map((a, i) => ({
+            id: `${tempId}-att-${i}`,
+            messageId: tempId,
+            url: a.previewUrl || a.url,
+            name: a.name ?? null,
+            mimeType: a.mimeType ?? null,
+            size: a.size ?? null,
+          })),
         };
 
         queryClient.setQueryData<DirectMessage[]>(
