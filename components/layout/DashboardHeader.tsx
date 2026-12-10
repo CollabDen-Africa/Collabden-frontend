@@ -6,6 +6,7 @@ import OnboardingTooltip from "../ui/Tooltip";
 import { usePathname, useRouter } from "next/navigation";
 import { FiSearch } from "react-icons/fi";
 import ProfileMenu from "../ui/ProfileMenu";
+import { CurrentPlanPill } from "@/components/features/subscription/CurrentPlan";
 
 
 export interface UserProfile {
@@ -122,6 +123,8 @@ export default function DashboardHeader({
                   onSkip={onSkip}
                 />
               </div>
+
+              {user && <CurrentPlanPill />}
 
               <div className="flex items-center gap-3 lg:gap-4 cursor-pointer relative z-50">
                 {user && <ProfileMenu user={user} />}

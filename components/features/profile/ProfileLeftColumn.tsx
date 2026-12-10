@@ -1,5 +1,6 @@
 "use client";
 import { FiMapPin, FiCheckCircle } from "react-icons/fi";
+import { CurrentPlanBadge } from "@/components/features/subscription/CurrentPlan";
 import { resolveUserName, type DisplayNameMode } from "@/lib/display-name";
 
 
@@ -75,6 +76,7 @@ export default function ProfileLeftColumn({
                   </span>
                 </div>
               )}
+              {isOwnProfile && <CurrentPlanBadge />}
               {/* Availability Pill — aligned with location */}
               <div className="bg-primary-green rounded-full px-3 py-1 shadow-md flex items-center justify-center">
                 <span className="font-raleway font-semibold text-[9px] md:text-[10px] text-white whitespace-nowrap">

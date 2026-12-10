@@ -384,7 +384,7 @@ export default function MessagesPage() {
 
   return (
     <div className="w-full h-full flex justify-center">
-      <div className="w-full max-w-[1224px] h-[638px] bg-white/5 border border-white/10 rounded-[30px] flex flex-col relative overflow-hidden backdrop-blur-md shadow-2xl">
+      <div className="w-full max-w-[1224px] h-[70dvh] min-h-[480px] max-h-[638px] md:max-h-none md:h-[calc(100dvh-350px)] xl:h-[calc(100dvh-235px)] md:min-h-[420px] bg-white/5 border border-white/10 rounded-[30px] flex flex-col relative overflow-hidden backdrop-blur-md shadow-2xl">
         {isSoloProject && (
           <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-3 text-center text-amber-200 text-sm font-medium z-10">
             You are currently the only member in this project. Invite collaborators to start messaging in this workspace.
