@@ -1,17 +1,19 @@
 import Image from 'next/image';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
-import { HiShare, HiLightningBolt, HiOutlineBookmark } from 'react-icons/hi';
+import { HiLightningBolt } from 'react-icons/hi';
+import ShareButton from './ShareButton';
+import { buildProjectShareUrl } from '@/lib/share';
 import { FiCheckCircle } from 'react-icons/fi';
 
 export const ProjectGridCard = ({ project, onApply, onView }: { project: any, onApply: () => void, onView?: () => void }) => {
   return (
     <div 
       onClick={onView} 
-      className="flex flex-col bg-white/15 border border-border-muted/30 hover:border-white/40 rounded-2xl overflow-hidden w-full cursor-pointer transition-all"
+      className="flex flex-col bg-card-glass-bg border border-border-muted/30 hover:border-white/40 rounded-2xl overflow-hidden w-full cursor-pointer transition-all"
     >
       {/* Card Header Image */}
-      <div className="relative h-40 w-full bg-black/15 shrink-0">
+      <div className="relative h-40 w-full bg-card-bg-alt/15 shrink-0">
               {project.coverImageUrl && (
                 <Image 
                   src={project.coverImageUrl} 
@@ -21,11 +23,11 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
                   className="object-cover" 
                 />
               )}
-        <div className="absolute inset-0 bg-linear-to-t from-black/55 to-transparent z-10" />
+        <div className="absolute inset-0 bg-linear-to-t from-card-bg-alt/55 to-transparent z-10" />
         <div className="absolute top-3 left-2 z-20 flex gap-1">
-          {project.genres.map(genre => (
-            <div key={genre} className="bg-black/50 text-text-muted text-[10px] px-2 py-0.5 rounded-full">
-              {project.genres}
+          {project.genres?.map((genre: string) => (
+            <div key={genre} className="bg-glass-bg text-text-muted text-[10px] px-2 py-0.5 rounded-full">
+              {genre}
             </div>
           ))}
         </div>
@@ -39,13 +41,7 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
       {/* Card Body */}
       <div className="flex flex-col p-4">
         <div className="flex justify-between items-start gap-2">
-          <h3 className="text-[14px] font-bold text-white truncate hover:underline">{project.title}</h3>
-          <Button variant="ghost"
-            size="sm"
-            onClick={(e) => { e.stopPropagation(); }}
-            className="rounded-md shrink-0">
-            <HiOutlineBookmark size={16} className="text-white" />
-          </Button>
+          <h3 className="text-[14px] font-bold text-white truncate hover:underline min-w-0">{project.title}</h3>
         </div>
 
         <div className="flex justify-between items-center mt-2">
@@ -61,11 +57,11 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
           <span className="text-[10px] text-white/30">{project.postedAt}</span>
         </div>
 
-        <p className="text-xs text-text-muted mt-3 line-clamp-2 h10">{project.description}</p>
+        <p className="text-xs text-text-muted mt-3 line-clamp-2">{project.description}</p>
 
         {/* Roles */}
         <div className="flex flex-wrap gap-1 mt-3">
-          {project.roles.map(role => (
+          {project.roles?.map((role: string) => (
              <div key={role} className="bg-primary-blue text-accent-soft-blue text-[10px] rounded-md px-2 py-1">
                {role}
              </div>
@@ -121,13 +117,15 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
                 Apply
               </Button>
             )}
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={(e) => { e.stopPropagation(); }}
-              className="border border-[#262626] rounded-full">
-              <HiShare className="text-white/30" />
-            </Button>
+            <ShareButton
+              target={{
+                title: project.title,
+                text: `Check out "${project.title}" on CollabDen`,
+                url: buildProjectShareUrl(project.id),
+              }}
+              className="w-8 h-8 border border-white/15 hover:border-white/30 hover:bg-white/10 rounded-full shrink-0"
+              iconClassName="text-text-muted-theme"
+            />
           </div>
         </div>
       </div>

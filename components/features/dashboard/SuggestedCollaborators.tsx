@@ -20,8 +20,8 @@ interface Props {
 
 export default function SuggestedCollaboratorsPanel({ collaborators = [], isLoading = false }: Props) {
   return (
-    <section className="w-full bg-black/10 rounded-[30px] p-[28px] xl:p-[32px] flex flex-col gap-[32px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md">
-      <h2 className="font-semibold text-[18px] leading-[21px] text-foreground">
+    <section className="w-full bg-black/10 rounded-[30px] p-[28px] xl:p-[32px] flex flex-col gap-[32px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md transition-colors hover:border-white/20">
+      <h2 className="font-semibold tracking-tight text-[18px] leading-[21px] text-foreground">
         Suggested Collaborators
       </h2>
 

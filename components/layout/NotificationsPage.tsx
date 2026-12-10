@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Avatar from '@/components/ui/Avatar';
 import { ViewApplicationModal } from '../features/marketplace/project-marketplace/application-modal/ViewApplication'; 
-import { ApplicationTracker } from '../features/marketplace/project-marketplace/ui-parts/ApplicationTracker';
+import { resolveNotificationRoute } from '@/lib/notification-routes';
 import { useNotifications } from '@/hooks/notifications/useNotifications';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -27,7 +27,6 @@ export default function NotificationsPage() {
   const markOneReadMutation = useMarkOneRead();
 
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
-  const [showTracker, setShowTracker] = useState(false);
 
   const totalUnread = notifications.filter((n: any) => !n.isRead).length;
 
@@ -79,21 +78,26 @@ export default function NotificationsPage() {
     }
   };
 
-  const handleActionClick = async (actionText: string, notif: any) => {
-    // Mark as read immediately when interacting
-    if (!notif.isRead) {
-      try {
-        await markOneReadMutation.mutateAsync(notif.id);
-        queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      } catch (e) {
-        console.error('Failed to mark notification as read:', e);
-      }
+  const markRead = async (notif: any) => {
+    if (notif.isRead) return;
+    try {
+      await markOneReadMutation.mutateAsync(notif.id);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (e) {
+      console.error('Failed to mark notification as read:', e);
     }
+  };
 
-    // Safely normalize text to prevent case-sensitivity bugs
+  // Clicking anywhere on a notification: mark it read and go where it says (see lib/notification-routes.ts)
+  const openNotification = async (notif: any) => {
+    await markRead(notif);
+    router.push(resolveNotificationRoute(notif));
+  };
+
+  const handleActionClick = async (actionText: string, notif: any) => {
+    await markRead(notif);
     const normalizedAction = actionText?.trim().toLowerCase() || "";
 
-    // Route actions
     if (normalizedAction.includes('view application') || normalizedAction.includes('review application')) {
       setSelectedApplication({
         projectTitle: notif.title,
@@ -103,26 +107,12 @@ export default function NotificationsPage() {
         pitch: notif.message,
       });
     } else if (normalizedAction.includes('track')) {
-      setShowTracker(true);
-    } else if (notif.actionLink) {
-      router.push(notif.actionLink);
+      // The application tracker now lives on the dashboard Projects page
+      router.push('/projects');
+    } else {
+      router.push(resolveNotificationRoute(notif));
     }
   };
-
-  // Tracker Sub-view
-  if (showTracker) {
-    return (
-      <div className="w-full max-w-300 mx-auto p-6 md:p-12.75 animate-in fade-in duration-300">
-        <button 
-          onClick={() => setShowTracker(false)}
-          className="mb-6 text-sm text-text-muted hover:text-white hover:underline transition-colors"
-        >
-          ← Back to Notifications
-        </button>
-        <ApplicationTracker />
-      </div>
-    );
-  }
 
   return (
     <>
@@ -131,10 +121,10 @@ export default function NotificationsPage() {
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:justify-between md:items-end w-full mb-11 gap-6">
           <div className="flex flex-col">
-            <h1 className="text-[41px] font-extrabold text-white tracking-tight">
+            <h1 className="text-[32px] sm:text-[41px] font-extrabold text-foreground tracking-tight">
               Notifications
             </h1>
-            <p className="pt-2 text-lg font-bold text-text-muted leading-8.25">
+            <p className="pt-2 text-lg font-bold text-text-muted-theme leading-8.25">
               {isLoading ? "Loading..." : `${totalUnread} unread notifications`}
             </p>
           </div>
@@ -145,7 +135,7 @@ export default function NotificationsPage() {
               disabled={markAllReadMutation.isPending}
               className="flex justify-center items-center px-7 py-2 border-[3px] border-border-muted/30 rounded-full hover:bg-white/5 transition-colors disabled:opacity-50"
             >
-              <span className="text-[16px] font-semibold text-white/50 text-center leading-7">
+              <span className="text-[16px] font-semibold text-text-muted-theme text-center leading-7">
                 {markAllReadMutation.isPending ? "Marking..." : "Mark all as read"}
               </span>
             </button>
@@ -158,16 +148,16 @@ export default function NotificationsPage() {
             <div className="w-8 h-8 border-2 border-primary-green/30 border-t-primary-green rounded-full animate-spin" />
           </div>
         ) : groupedNotifications.length === 0 ? (
-          <div className="w-full py-24 flex flex-col items-center justify-center bg-white/[0.02] border border-white/5 rounded-[30px]">
-            <h3 className="font-raleway font-bold text-[18px] text-white/50">You&apos;re all caught up!</h3>
-            <p className="font-sans text-[14px] text-white/30 text-center mt-2">No new notifications to display.</p>
+          <div className="w-full py-24 flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-[30px]">
+            <h3 className="font-raleway font-bold text-[18px] text-foreground/70">You&apos;re all caught up!</h3>
+            <p className="font-sans text-[14px] text-text-muted-theme text-center mt-2">No new notifications to display.</p>
           </div>
         ) : (
           <div className="flex flex-col w-full gap-11">
             {groupedNotifications.map((group) => (
               <div key={group.id} className="flex flex-col w-full">
                 
-                <h2 className="font-bold text-white/[0.28] uppercase tracking-[1.2px] mb-4">
+                <h2 className="font-bold text-text-muted-theme uppercase tracking-[1.2px] mb-4 text-sm">
                   {group.group}
                 </h2>
                 
@@ -175,7 +165,11 @@ export default function NotificationsPage() {
                   {group.items.map((notif: any) => (
                     <div 
                       key={notif.id} 
-                      className="relative flex flex-col md:flex-row items-start p-5.5 md:px-7 gap-5.5 w-full bg-black/15 border border-border-muted/30 rounded-[22.3px] hover:border-primary-green/50 transition-colors"
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => openNotification(notif)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') openNotification(notif); }}
+                      className={`relative flex flex-col md:flex-row items-start p-5.5 md:px-7 gap-5.5 w-full border rounded-[22.3px] hover:border-primary-green/50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-green/60 ${notif.isRead ? 'bg-black/10 border-border-muted/30' : 'bg-black/20 border-primary-green/30'}`}
                     >
                       
                       {/* Avatar */}
@@ -190,15 +184,15 @@ export default function NotificationsPage() {
                       {/* Center Content */}
                       <div className="flex flex-col flex-1 w-full min-w-0">
                         <div className="flex flex-col md:flex-row md:justify-between md:items-center w-full mb-1">
-                          <h3 className="text-[16.7px] font-bold text-white leading-7.75">
+                          <h3 className="text-[16.7px] font-bold text-foreground leading-7.75">
                             {notif.title}
                           </h3>
-                          <span className="text-[14.5px] font-normal text-text-muted leading-6.5 md:text-right mt-1 md:mt-0">
+                          <span className="text-[14.5px] font-normal text-text-muted-theme leading-6.5 md:text-right mt-1 md:mt-0">
                             {formatTime(notif.createdAt)}
                           </span>
                         </div>
                         
-                        <p className="text-[14.7px] font-normal text-text-muted/90 leading-8 line-clamp-2 md:line-clamp-1 max-w-212.5 mb-3">
+                        <p className="text-[14.7px] font-normal text-foreground/75 leading-8 line-clamp-2 md:line-clamp-1 max-w-212.5 mb-3">
                           {notif.message}
                         </p>
 
@@ -206,7 +200,7 @@ export default function NotificationsPage() {
                         {notif.actionText && (
                           <div className="mt-1">
                             <Button
-                              onClick={() => handleActionClick(notif.actionText, notif)}
+                              onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleActionClick(notif.actionText, notif); }}
                               disabled={markOneReadMutation.isPending && markOneReadMutation.variables === notif.id}
                               className="font-semibold px-6 py-2 rounded-full h-10.5">
                               {notif.actionText}
@@ -229,7 +223,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {/* Application Tracker */}
+      {/* Application receipt modal */}
       <ViewApplicationModal 
         isOpen={!!selectedApplication} 
         onClose={() => setSelectedApplication(null)} 

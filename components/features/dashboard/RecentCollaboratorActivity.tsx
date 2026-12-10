@@ -18,8 +18,8 @@ interface Props {
 
 export default function RecentCollaboratorActivityPanel({ activities = [], isLoading = false }: Props) {
   return (
-    <section className="w-full flex flex-col gap-8 bg-black/10 rounded-[30px] p-7 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md">
-      <h2 className="font-semibold text-[18px] leading-5.25 text-foreground">
+    <section className="w-full flex flex-col gap-8 bg-black/10 rounded-[30px] p-7 border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] backdrop-blur-md transition-colors hover:border-white/20">
+      <h2 className="font-semibold tracking-tight text-[18px] leading-5.25 text-foreground">
         Recent Collaborator Activity
       </h2>
 

@@ -9,6 +9,8 @@ import {
   FiUserCheck,
   FiShield,
   FiClock,
+  FiAward,
+  FiEdit3,
 } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
 import Select from "@/components/ui/Select";
@@ -16,6 +18,13 @@ import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { Project } from "@/types/api.types";
 import { useProjects } from "@/hooks/projects/useProjects";
 import { useConnections } from "@/hooks/connections/useConnections";
+import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/hooks/profile/useProfile";
+import {
+  EndorseSkillModal,
+  TestimonialModal,
+  isCompletedProject,
+} from "@/components/features/profile/EndorsementModals";
 
 interface MembersSettingsTabProps {
   project?: Project;
@@ -46,6 +55,16 @@ export default function MembersSettingsTab({
   const { data: connections = [] } = useUserConnections(
     project?.id ? { projectId: project.id } : undefined
   );
+
+  // Endorse / testimonial: members of the same project have, by definition, worked together
+    const { user } = useAuth();
+    const { useEndorseSkill, useWriteTestimonial } = useProfile();
+    const [endorseTarget, setEndorseTarget] = useState<{ id: string; name: string } | null>(null);
+    const [testimonialTarget, setTestimonialTarget] = useState<{ id: string; name: string } | null>(null);
+    const endorseSkill = useEndorseSkill(endorseTarget?.id || "");
+    const writeTestimonial = useWriteTestimonial(testimonialTarget?.id || "");
+    const projectDone = isCompletedProject(project as any);
+    const sharedProject = project ? [{ id: project.id, name: project.name, status: (project as any).status }] : [];
 
   const projectCollaborators = project?.collaborators || [];
   const members = projectCollaborators.map((c) => {
@@ -149,24 +168,24 @@ export default function MembersSettingsTab({
   }));
 
   return (
-    <div className="w-full flex flex-col gap-[28px] lg:gap-[32px]">
+    <div className="w-full flex flex-col gap-7 lg:gap-8">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center p-[20px] lg:p-[24px] pr-[56px] sm:pr-[64px] gap-[16px] bg-black/20 rounded-[24px] border border-white/5 shadow-inner">
-        <div className="w-[54px] h-[54px] bg-white/10 rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center p-5 lg:p-6 pr-14 sm:pr-16 gap-4 bg-card-glass-bg rounded-3x1 border border-white/5 shadow-inner">
+        <div className="w-13.5 h-13.5 bg-glass-bg rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
           <FiUsers className="text-white" size={24} />
         </div>
-        <div className="flex flex-col justify-center gap-[4px]">
-          <h2 className="font-raleway font-semibold text-[22px] lg:text-[25px] leading-[29px] text-white">
+        <div className="flex flex-col justify-center gap-1">
+          <h2 className="font-raleway font-semibold text-[22px] lg:text-[25px] leading-7.25 text-white">
             Members & Roles
           </h2>
-          <p className="font-raleway font-medium text-[14px] lg:text-[16px] leading-[21px] text-white/60">
+          <p className="font-raleway font-medium text-[14px] lg:text-[16px] leading-5.25 text-white/60">
             Manage who has access to this project and view collaborator roles.
           </p>
         </div>
       </div>
 
       {/* Invite Collaborator Section */}
-      <div className="flex flex-col gap-[16px] w-full bg-black/20 border border-white/5 p-6 rounded-[24px]">
+      <div className="flex flex-col gap-4 w-full bg-black/20 border border-white/5 p-6 rounded-3x1">
         <div className="flex flex-col gap-1">
           <h3 className="font-raleway font-bold text-[16px] text-white">
             Invite Collaborator
@@ -176,8 +195,8 @@ export default function MembersSettingsTab({
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-[16px] items-stretch sm:items-center mt-1">
-          <div className="flex-1 relative min-h-[44px]">
+        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center mt-1">
+          <div className="flex-1 relative min-h-11">
             <Select
               options={connectionOptions}
               value={selectedConnectionId}
@@ -193,7 +212,7 @@ export default function MembersSettingsTab({
           </div>
 
           {/* New Role Input field inserted cleanly */}
-                    <div className="w-full sm:w-[180px] h-[48px] bg-white/10 border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-full flex items-center px-[20px] transition-all duration-300">
+                    <div className="w-full sm:w-45 h-12 bg-white/10 border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-full flex items-center px-5 transition-all duration-300">
                       <input 
                         type="text"
                         value={inviteRole}
@@ -210,7 +229,7 @@ export default function MembersSettingsTab({
               inviteMutation.isPending ||
               connectionOptions.length === 0
             }
-            className="bg-primary-green hover:bg-accent-green-success disabled:opacity-50 disabled:cursor-not-allowed text-white font-sans font-semibold text-[14px] px-[24px] py-[12px] rounded-full transition-all duration-300 shadow-[0_4px_14px_rgba(115,191,68,0.3)] flex items-center justify-center gap-2 shrink-0"
+            className="bg-primary-green hover:bg-accent-green-success disabled:opacity-50 disabled:cursor-not-allowed text-white font-sans font-semibold text-[14px] px-6 py-3 rounded-full transition-all duration-300 shadow-[0_4px_14px_rgba(115,191,68,0.3)] flex items-center justify-center gap-2 shrink-0"
           >
             <FiPlusCircle size={16} />
             {inviteMutation.isPending ? "Inviting..." : "Invite"}
@@ -219,10 +238,10 @@ export default function MembersSettingsTab({
       </div>
 
       {/* Search and Member List Section */}
-      <div className="flex flex-col w-full gap-[16px]">
-        <div className="w-full h-[50px] bg-white/10 border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-full flex items-center px-[20px] transition-all duration-300 shadow-sm group">
+      <div className="flex flex-col w-full gap-4">
+        <div className="w-full h-12.5 bg-white/10 border border-transparent focus-within:border-primary-green focus-within:bg-white/15 rounded-full flex items-center px-5 transition-all duration-300 shadow-sm group">
           <FiSearch
-            className="text-white/50 group-focus-within:text-primary-green shrink-0 mr-[12px] transition-colors"
+            className="text-white/50 group-focus-within:text-primary-green shrink-0 mr-3 transition-colors"
             size={18}
           />
           <input
@@ -235,26 +254,26 @@ export default function MembersSettingsTab({
         </div>
 
         {/* Members List */}
-        <div className="flex flex-col w-full gap-[12px]">
+        <div className="flex flex-col w-full gap-3">
           {filteredMembers.length === 0 ? (
-            <div className="w-full py-8 text-center text-white/50 font-raleway font-medium bg-black/10 border border-white/5 rounded-[20px]">
+            <div className="w-full py-8 text-center text-white/50 font-raleway font-medium bg-card-glass-bg border border-glass-border rounded-[20px]">
               No members found matching &quot;{searchQuery}&quot;
             </div>
           ) : (
             filteredMembers.map((member) => (
               <div
                 key={member.id}
-                className="flex items-center justify-between w-full p-[16px] lg:px-[24px] lg:py-[18px] bg-black/10 hover:bg-black/20 border border-white/5 hover:border-white/10 rounded-[24px] transition-all duration-300"
+                className="flex items-center justify-between w-full p-4 lg:px-6 lg:py-4.5 bg-black/10 hover:bg-black/20 border border-white/5 hover:border-white/10 rounded-3x1 transition-all duration-300"
               >
                 {/* Left: Avatar & Info */}
-                <div className="flex items-center gap-[16px] min-w-0">
+                <div className="flex items-center gap-4 min-w-0">
                   <Avatar
                     name={member.name}
                     src={member.avatarUrl}
-                    className="w-[44px] h-[44px] text-[15px] border border-white/15"
+                    className="w-11 h-11 text-[15px] border border-white/15"
                   />
-                  <div className="flex flex-col gap-[2px] min-w-0">
-                    <div className="flex items-center gap-[8px] flex-wrap">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-raleway font-bold text-[15px] lg:text-[17px] text-white truncate">
                         {member.name}
                       </span>
@@ -266,22 +285,43 @@ export default function MembersSettingsTab({
                 </div>
 
                 {/* Right: Real Role Badge & Action Button */}
-                <div className="flex items-center gap-[12px] sm:gap-[16px] shrink-0">
+                <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                   {member.isOwner ? (
-                    <span className="inline-flex items-center gap-1.5 bg-primary-green/15 border border-primary-green/30 text-primary-green text-[12px] font-bold px-[12px] py-[5px] rounded-full shadow-sm">
+                    <span className="inline-flex items-center gap-1.5 bg-primary-green/15 border border-primary-green/30 text-primary-green text-[12px] font-bold px-3 py-1.25 rounded-full shadow-sm">
                       <FiShield size={13} />
                       Owner
                     </span>
                   ) : member.isPending ? (
-                    <span className="inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[12px] font-semibold px-[12px] py-[5px] rounded-full">
+                    <span className="inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[12px] font-semibold px-3 py-1.25 rounded-full">
                       <FiClock size={13} />
                       Pending Invite
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 text-white/80 text-[12px] font-medium px-[12px] py-[5px] rounded-full">
+                    <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 text-white/80 text-[12px] font-medium px-3 py-1.25 rounded-full">
                       <FiUserCheck size={13} className="text-white/60" />
                       {member.role}
                     </span>
+                  )}
+
+                  {!member.isPending && member.id !== user?.id && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEndorseTarget({ id: member.id, name: member.name })}
+                        className="flex items-center gap-1.5 h-8.5 rounded-full border border-white/10 bg-white/5 px-3 text-[12px] font-semibold text-white/80 hover:bg-white/10 transition-colors"
+                      >
+                        <FiAward size={13} /> <span className="hidden sm:inline">Endorse</span>
+                      </button>
+                      {projectDone && (
+                      <button
+                        type="button"
+                        onClick={() => setTestimonialTarget({ id: member.id, name: member.name })}
+                        className="flex items-center gap-1.5 h-8.5 rounded-full bg-primary-green/20 border border-primary-green/40 px-3 text-[12px] font-semibold text-primary-green hover:bg-primary-green/30 transition-colors"
+                      >
+                        <FiEdit3 size={13} /> <span className="hidden sm:inline">Testimonial</span>
+                      </button>
+                      )}
+                    </div>
                   )}
 
                   {!member.isOwner && (
@@ -295,7 +335,7 @@ export default function MembersSettingsTab({
                         })
                       }
                       disabled={removeMutation.isPending}
-                      className="w-[36px] h-[36px] flex items-center justify-center rounded-full hover:bg-red-500/20 text-white/40 hover:text-red-400 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-red-500/20 text-white/40 hover:text-red-400 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                       title={
                         member.isPending
                           ? "Cancel invitation"
@@ -316,6 +356,22 @@ export default function MembersSettingsTab({
           )}
         </div>
       </div>
+
+      <EndorseSkillModal
+              isOpen={Boolean(endorseTarget)}
+              onClose={() => setEndorseTarget(null)}
+              targetName={endorseTarget?.name || ""}
+              targetId={endorseTarget?.id}
+              projects={sharedProject}
+              onSubmit={(input) => endorseSkill.mutateAsync(input)}
+            />
+            <TestimonialModal
+              isOpen={Boolean(testimonialTarget)}
+              onClose={() => setTestimonialTarget(null)}
+              targetName={testimonialTarget?.name || ""}
+              projects={projectDone ? sharedProject : []}
+              onSubmit={(input) => writeTestimonial.mutateAsync(input)}
+            />
 
       <ConfirmationModal
         isOpen={Boolean(memberToConfirm)}

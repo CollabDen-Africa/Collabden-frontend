@@ -2,6 +2,8 @@ import { proxyAxios } from "@/lib/axios";
 import { PROXY_ENDPOINTS } from "@/constants/api-endpoints";
 import type { LegalAgreement } from "@/types/api.types";
 
+const unwrap = (raw: any): LegalAgreement => raw?.agreement || raw?.data || (raw as LegalAgreement);
+
 const agreementService = {
   /**
    * List all agreements for the authenticated user across all projects.
@@ -33,64 +35,43 @@ const agreementService = {
    * Upload a new draft agreement document (PDF).
    */
   uploadDraft: async (projectId: string, formData: FormData): Promise<LegalAgreement> => {
-    const response = await proxyAxios.post(
-      PROXY_ENDPOINTS.AGREEMENTS.UPLOAD(projectId),
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    );
-    const raw = response.data;
-    return raw?.agreement || raw?.data || (raw as LegalAgreement);
-  },
+      const response = await proxyAxios.post(PROXY_ENDPOINTS.AGREEMENTS.UPLOAD(projectId), formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return unwrap(response.data);
+    },
 
   /**
    * Edit or replace an agreement document before it is signed.
    */
   update: async (projectId: string, agreementId: string, formData: FormData): Promise<LegalAgreement> => {
-    const response = await proxyAxios.put(
-      PROXY_ENDPOINTS.AGREEMENTS.UPDATE(projectId, agreementId),
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    );
-    const raw = response.data;
-    return raw?.agreement || raw?.data || (raw as LegalAgreement);
-  },
+      const response = await proxyAxios.put(PROXY_ENDPOINTS.AGREEMENTS.UPDATE(projectId, agreementId), formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return unwrap(response.data);
+    },
 
   /**
    * Update an agreement's status manually.
    */
-  updateStatus: async (projectId: string, agreementId: string, status: "PENDING_SIGNATURE" | "SIGNED"): Promise<LegalAgreement> => {
-    const response = await proxyAxios.patch(
-      PROXY_ENDPOINTS.AGREEMENTS.STATUS(projectId, agreementId),
-      { status }
-    );
-    const raw = response.data;
-    return raw?.agreement || raw?.data || (raw as LegalAgreement);
-  },
+  updateStatus: async (
+      projectId: string,
+      agreementId: string,
+      status: "PENDING_SIGNATURE" | "SIGNED",
+    ): Promise<LegalAgreement> => {
+      const response = await proxyAxios.patch(PROXY_ENDPOINTS.AGREEMENTS.STATUS(projectId, agreementId), { status });
+      return unwrap(response.data);
+    },
 
   /**
    * Upload a signed agreement document copy manually.
    */
   uploadSignedCopy: async (projectId: string, agreementId: string, formData: FormData): Promise<LegalAgreement> => {
-    const response = await proxyAxios.post(
-      PROXY_ENDPOINTS.AGREEMENTS.SIGN(projectId, agreementId),
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    );
-    const raw = response.data;
-    return raw?.agreement || raw?.data || (raw as LegalAgreement);
-  },
+      const response = await proxyAxios.post(PROXY_ENDPOINTS.AGREEMENTS.SIGN(projectId, agreementId), formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return unwrap(response.data);
+    },
 
   /**
    * Delete a draft or pending agreement (owner only, not applicable to SIGNED agreements).
@@ -103,30 +84,40 @@ const agreementService = {
    * Electronically sign an agreement directly on the platform.
    * legalName is the signer's verified legal name (from KYC or profile).
    */
-  esign: async (projectId: string, agreementId: string, intentToSign: boolean, legalName?: string): Promise<LegalAgreement> => {
-    const response = await proxyAxios.post(
-      PROXY_ENDPOINTS.AGREEMENTS.ESIGN(projectId, agreementId),
-      { intentToSign, ...(legalName ? { legalName } : {}) }
-    );
-    const raw = response.data;
-    return raw?.agreement || raw?.data || (raw as LegalAgreement);
-  },
+  esign: async (
+      projectId: string,
+      agreementId: string,
+      intentToSign: boolean,
+      legalName?: string,
+    ): Promise<LegalAgreement> => {
+      const response = await proxyAxios.post(PROXY_ENDPOINTS.AGREEMENTS.ESIGN(projectId, agreementId), {
+        intentToSign,
+        ...(legalName ? { legalName } : {}),
+      });
+      return unwrap(response.data);
+    },
 
   /**
   * Request mutual cancellation of an agreement (any party).
   */
-  requestCancellation: async (projectId: string, agreementId: string, reason?: string): Promise<any> => {
-    const response = await proxyAxios.post(`/projects/${projectId}/agreements/${agreementId}/cancel`, { reason });
-    return response.data;
-  },
+  requestCancellation: async (projectId: string, agreementId: string, reason?: string): Promise<LegalAgreement> => {
+      const response = await proxyAxios.post(PROXY_ENDPOINTS.AGREEMENTS.CANCEL(projectId, agreementId), {
+        ...(reason?.trim() ? { reason: reason.trim() } : {}),
+      });
+      return unwrap(response.data);
+    },
   
   /**
   * Approve or decline a pending cancellation request.
   */
-  respondToCancellation: async (projectId: string, agreementId: string, decision: "APPROVE" | "DECLINE"): Promise<any> => {
-    const response = await proxyAxios.post(`/projects/${projectId}/agreements/${agreementId}/cancel/respond`, { decision });
-    return response.data;
-  },
+  respondToCancellation: async (
+     projectId: string,
+     agreementId: string,
+     decision: "APPROVE" | "DECLINE",
+   ): Promise<LegalAgreement> => {
+     const response = await proxyAxios.post(PROXY_ENDPOINTS.AGREEMENTS.CANCEL_RESPOND(projectId, agreementId), { decision });
+     return unwrap(response.data);
+   },
 };
 
 export default agreementService;

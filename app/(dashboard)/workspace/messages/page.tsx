@@ -327,13 +327,13 @@ export default function MessagesPage() {
         />
         <form
           onSubmit={handleSendMessage}
-          className="w-full h-[56px] bg-white rounded-full flex items-center px-4 relative shadow-xl focus-within:outline-2 focus-within:outline-primary-green"
+          className="w-full h-[56px] bg-card-glass-dark rounded-full flex items-center px-4 relative shadow-xl focus-within:outline-2 focus-within:outline-primary-green"
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={!canSend}
-            className="mr-2 w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-black/40 hover:text-primary-green hover:bg-black/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="mr-2 w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-foreground/40 hover:text-primary-green hover:bg-black/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label="Attach file"
           >
             <FiPaperclip size={16} />
@@ -343,7 +343,7 @@ export default function MessagesPage() {
             value={inputText}
             onChange={(event) => setInputText(event.target.value)}
             disabled={!canSend}
-            className="flex-1 h-full bg-transparent border-none outline-none font-sans font-medium text-[16px] text-black/80 disabled:cursor-not-allowed disabled:placeholder-black/40 pr-14"
+            className="flex-1 h-full bg-transparent border-none outline-none font-sans font-medium text-[16px] text-text-muted-theme disabled:cursor-not-allowed disabled:placeholder-black/40 pr-14"
             placeholder={
               !projectId
                 ? "Select a project to message"
@@ -409,7 +409,7 @@ export default function MessagesPage() {
                   <Avatar name={senderName} src={message.sender?.avatarUrl || undefined} className="w-full h-full" />
                 </div>
                 <div className={`flex flex-col gap-2 max-w-[70%] ${isMe ? "items-end" : "items-start"}`}>
-                  <div className={`px-5 py-4 shadow-sm font-poppins ${isMe ? "bg-primary-blue text-white rounded-msg-me" : "bg-white text-primary-blue/50 rounded-msg-them"}`}>
+                  <div className={`px-5 py-4 shadow-sm font-poppins ${isMe ? "bg-primary-blue text-foreground rounded-msg-me" : "bg-popover text-primary-blue/50 rounded-msg-them"}`}>
                     {isVoice ? (
                       <VoiceNotePlayer
                         src={message.voiceUrl!}
@@ -418,7 +418,7 @@ export default function MessagesPage() {
                       />
                     ) : (
                       message.content && (
-                        <p className={`font-medium text-[16px] leading-[24px] whitespace-pre-wrap ${isMe ? "text-white" : "text-primary-blue/80"}`}>
+                        <p className={`font-medium text-[16px] leading-[24px] whitespace-pre-wrap ${isMe ? "text-foreground" : "text-primary-blue/80"}`}>
                           {message.content}
                         </p>
                       )

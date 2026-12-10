@@ -43,8 +43,8 @@ function SettingsPageContent() {
     };
   
   return (
-    <div className="w-full flex flex-col lg:flex-row gap-8 py-4 lg:h-[calc(100vh-2rem)] lg:overflow-hidden animate-in fade-in duration-300">
-      <div className="w-full lg:w-72 shrink-0 lg:sticky lg:top-4 lg:self-start">
+    <div className="w-full flex flex-col lg:flex-row gap-6 py-4 lg:h-[calc(100vh-2rem)] lg:overflow-hidden animate-in fade-in duration-300">
+      <div className="w-full lg:w-70 shrink-0 lg:sticky lg:top-4 lg:self-start">
         <SettingsSidebar activeTab={activeTab} onTabChange={setActiveTab} />
       </div>
 

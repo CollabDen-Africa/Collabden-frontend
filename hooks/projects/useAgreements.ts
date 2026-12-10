@@ -1,102 +1,88 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import agreementService from '@/services/agreement.service';
+import { handleApiError } from '@/lib/error-handler';
 
 export const useAgreements = (projectId: string) => {
   const queryClient = useQueryClient();
+
+  const refreshAgreements = () => {
+    queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
+    // Refresh the dashboard agreements
+    queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
+  };
+
+  // Signing and cancelling change what royalty edits are allowed, so refresh those too.
+  const refreshAgreementsAndRoyalties = () => {
+    refreshAgreements();
+    queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'royalties'] });
+  };
 
   // Fetch all agreements for the project
   const useProjectAgreements = () => useQuery({
     queryKey: ['projects', projectId, 'agreements'],
     queryFn: () => agreementService.getAgreements(projectId),
     enabled: !!projectId,
-    meta: { errorContext: 'agreements.load' },
   });
 
   // Upload draft agreement (PDF)
   const useUploadAgreement = () => useMutation({
     mutationFn: (formData: FormData) => agreementService.uploadDraft(projectId, formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      // Refresh the dashboard agreements
-        queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
-    },
-    meta: { errorContext: 'agreements.upload' },
+    onSuccess: refreshAgreements,
+    onError: (error) => handleApiError(error),
   });
-
+  
   // Edit or replace draft agreement (PDF/fields)
   const useUpdateAgreement = (agreementId: string) => useMutation({
     mutationFn: (formData: FormData) => agreementService.update(projectId, agreementId, formData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
     },
-    meta: { errorContext: 'agreements.update' },
+    onError: (error) => handleApiError(error),
   });
 
-  // Update status manually (e.g. DRAFT to PENDING_SIGNATURE)
+   // Update status manually (e.g. DRAFT to PENDING_SIGNATURE)
   const useUpdateAgreementStatus = (agreementId: string) => useMutation({
-    mutationFn: (status: "PENDING_SIGNATURE" | "SIGNED") => 
+    mutationFn: (status: "PENDING_SIGNATURE" | "SIGNED") =>
       agreementService.updateStatus(projectId, agreementId, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      // Refresh the dashboard agreements
-      queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
-    },
-    meta: {
-          errorContext: (status: "PENDING_SIGNATURE" | "SIGNED") =>
-            status === 'SIGNED' ? 'agreements.sign' : 'agreements.update',
-        },
+    onSuccess: refreshAgreements,
+    onError: (error) => handleApiError(error),
   });
 
   // Upload signed copy manually
   const useUploadSignedCopy = (agreementId: string) => useMutation({
     mutationFn: (formData: FormData) => agreementService.uploadSignedCopy(projectId, agreementId, formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      // Refresh the dashboard agreements
-      queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
-    },
-    meta: { errorContext: 'agreements.uploadSigned' },
+    onSuccess: refreshAgreementsAndRoyalties,
+    meta: { errorContext: "agreements.sign" },
   });
 
-  // Delete a draft/pending agreement (owner only)
+  // Owner only: cancelled / expired agreements and unsigned drafts
   const useDeleteAgreement = (agreementId: string) => useMutation({
     mutationFn: () => agreementService.deleteAgreement(projectId, agreementId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
-    },
-    meta: { errorContext: 'agreements.delete' },
-  });
-
-  // Request mutual cancellation
-  const useRequestCancellation = () => useMutation({
-    mutationFn: ({ agreementId, reason }: { agreementId: string; reason?: string }) => 
-      agreementService.requestCancellation(projectId, agreementId, reason),
-    onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      },
-    meta: { errorContext: 'agreements.requestCancel' },
-  });
-  
-  // Respond to a cancellation request
-  const useRespondToCancellation = () => useMutation({
-    mutationFn: ({ agreementId, decision }: { agreementId: string; decision: "APPROVE" | "DECLINE" }) => 
-      agreementService.respondToCancellation(projectId, agreementId, decision),
-    onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      },
-    meta: { errorContext: 'agreements.respondCancel' },
+    onSuccess: refreshAgreements,
+    meta: { errorContext: "agreements.delete" },
   });
 
   // Electronically sign inside platform
   const useEsignAgreement = (agreementId: string, legalName?: string) => useMutation({
     mutationFn: (intentToSign: boolean) => agreementService.esign(projectId, agreementId, intentToSign, legalName),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'agreements'] });
-      // Refresh the dashboard agreements
-      queryClient.invalidateQueries({ queryKey: ['user', 'agreements'] });
-    },
-    meta: { errorContext: 'agreements.sign' },
+    onSuccess: refreshAgreementsAndRoyalties,
+    meta: { errorContext: "agreements.sign" },
+  });
+
+  // Request mutual cancellation
+  const useRequestCancellation = () => useMutation({
+    mutationFn: ({ agreementId, reason }: { agreementId: string; reason?: string }) =>
+      agreementService.requestCancellation(projectId, agreementId, reason),
+    onSuccess: refreshAgreementsAndRoyalties,
+    meta: { errorContext: "agreements.requestCancel" },
+  });
+
+  // Approve or decline a pending cancellation request
+  const useRespondToCancellation = () => useMutation({
+    mutationFn: ({ agreementId, decision }: { agreementId: string; decision: "APPROVE" | "DECLINE" }) =>
+      agreementService.respondToCancellation(projectId, agreementId, decision),
+    onSuccess: refreshAgreementsAndRoyalties,
+    meta: { errorContext: "agreements.respondCancel" },
   });
 
   return {
@@ -117,6 +103,5 @@ export const useUserAgreements = () => {
   return useQuery({
     queryKey: ['user', 'agreements'],
     queryFn: () => agreementService.getUserAgreements(),
-    meta: { errorContext: 'agreements.loadAll' },
   });
 };

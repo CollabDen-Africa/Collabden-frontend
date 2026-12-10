@@ -1,14 +1,16 @@
 import Image from 'next/image';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
-import { HiShare, HiShieldCheck, HiLightningBolt, HiOutlineBookmark } from 'react-icons/hi';
+import { HiShieldCheck, HiLightningBolt } from 'react-icons/hi';
+import ShareButton from './ShareButton';
+import { buildProjectShareUrl } from '@/lib/share';
 import { FiCheckCircle } from 'react-icons/fi';
 
 export const ProjectListCard = ({ project, onApply, onView }: { project: any, onApply: () => void, onView?: () => void }) => {
   return (
     <div 
       onClick={onView}
-      className="flex flex-row bg-white/15 border border-border-muted/30 hover:border-white/40 rounded-2xl overflow-hidden w-full transition-colors group h-full max-h-70 cursor-pointer"
+      className="flex flex-row bg-card-glass-bg border border-glass-border hover:border-border-muted rounded-2xl overflow-hidden w-full transition-colors group h-full max-h-75 cursor-pointer"
     >
       
       {/* Thumbnail */}
@@ -22,12 +24,12 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
                     className="object-cover" 
                   />
                 )}
-        <div className="absolute inset-0 bg-linear-to-r from-black/50 to-transparent z-10" />
+        <div className="absolute inset-0 bg-linear-to-r from-card-bg-alt/55 to-transparent z-10" />
         
         {/* Top Badges - Hidden on tiny mobile screens to avoid visual clutter */}
         <div className="hidden sm:flex absolute top-3 left-3 z-20 flex-wrap gap-1">
           {project.genres?.map((genre: string) => (
-            <div key={genre} className="bg-black/50 backdrop-blur-sm text-text-muted text-[10px] px-2 py-0.5 rounded-full">
+            <div key={genre} className="bg-glass-bg backdrop-blur-sm text-text-muted text-[10px] px-2 py-0.5 rounded-full">
               {genre}
             </div>
           ))}
@@ -53,13 +55,6 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
         {/* Title & Bookmark */}
         <div className="flex justify-between items-start gap-2 sm:gap-4">
           <h3 className="text-[14px] sm:text-[16px] font-bold text-white line-clamp-1 transition-colors hover:underline">{project.title}</h3>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={(e) => { e.stopPropagation(); }}
-            className="p-1 h-auto min-h-0 shrink-0 hover:bg-white/5 -mt-1 -mr-1 sm:m-0">
-            <HiOutlineBookmark size={18} className="text-white/50 hover:text-white transition-colors w-4 h-4 sm:w-4.5 sm:h-4.5" />
-          </Button>
         </div>
 
         {/* Author Info */}
@@ -78,14 +73,14 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
         </div>
 
         {/* Description (Hidden on mobile to save space, visible on tablets/desktops) */}
-        <p className="hidden sm:block text-[12px] text-text-muted mt-3 line-clamp-2 leading-relaxed md:max-w-3xl">
+        <p className="hidden sm:block text-[12px] text-text-muted mt-1 p-4 truncate line-clamp-2 leading-tight md:max-w-3xl">
           {project.description}
         </p>
 
         {/* Roles Tags */}
         <div className="flex flex-wrap gap-1 sm:gap-1.5 mt-2 sm:mt-3">
           {project.roles?.map((role: string) => (
-             <div key={role} className="bg-primary-blue/20 border border-primary-blue/30 text-accent-soft-blue text-[9px] sm:text-[10px] rounded-md px-1.5 sm:px-2 py-0.5 font-medium whitespace-nowrap">
+             <div key={role} className="bg-primary-blue/20 border border-primary-blue/30 text-secondary-blue text-[9px] sm:text-[10px] rounded-md px-1.5 sm:px-2 py-0.5 font-medium whitespace-nowrap">
                {role}
              </div>
           ))}
@@ -118,7 +113,7 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
             </div>
             
             <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
-              <div className="hidden min-[360px]:block bg-primary-blue/20 text-accent-soft-blue text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-1 rounded-md font-medium">
+              <div className="hidden min-[360px]:block bg-primary-blue/20 text-secondary-blue border border-glass-border text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-1 rounded-md font-medium">
                 {project.openRolesCount} open
               </div>
               {project.isOwner ? (
@@ -144,13 +139,15 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
                   Apply
                 </Button>
               )}
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={(e) => { e.stopPropagation(); }}
-                className="hidden sm:flex p-1.5 h-auto min-h-0 border border-border-muted/30 rounded-full hover:bg-white/5">
-                <HiShare size={14} className="text-text-muted hover:text-white transition-colors" />
-              </Button>
+              <ShareButton
+                target={{
+                  title: project.title,
+                  text: `Check out "${project.title}" on CollabDen`,
+                  url: buildProjectShareUrl(project.id),
+                }}
+                className="w-8 h-8 border border-border-muted/30 hover:bg-white/5 rounded-full shrink-0"
+                iconClassName="text-text-muted hover:text-white transition-colors"
+              />
             </div>
           </div>
         </div>

@@ -62,3 +62,21 @@ export interface SubmitMilestonePayload {
     comment?: string;
   };
 }
+
+export interface EscrowActivity {
+  id: string;
+  escrowId: string;
+  userId?: string | null;
+  action: string;
+  details?: string | null;
+  metadata?: Record<string, any> | null;
+  createdAt: string;
+  user?: { id: string; email?: string; firstName?: string | null; lastName?: string | null; displayName?: string | null } | null;
+}
+
+export type EscrowWithDetails = Escrow & {
+  milestones: EscrowMilestone[];
+  allocations: EscrowAllocation[];
+  activities: EscrowActivity[];
+};
+

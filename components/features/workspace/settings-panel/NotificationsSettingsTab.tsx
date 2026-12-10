@@ -54,8 +54,8 @@ export default function NotificationsSettingsTab({ onSuccess }: NotificationsSet
   return (
     <div className="w-full flex flex-col gap-[28px] lg:gap-[32px]">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center p-[20px] lg:p-[24px] pr-[56px] sm:pr-[64px] gap-[16px] bg-black/20 rounded-[24px] border border-white/5 shadow-inner">
-        <div className="w-[54px] h-[54px] bg-white/10 rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center p-[20px] lg:p-[24px] pr-[56px] sm:pr-[64px] gap-[16px] bg-card-glass-bg rounded-[24px] border border-white/5 shadow-inner">
+        <div className="w-[54px] h-[54px] bg-glass-bg rounded-[15px] flex items-center justify-center shrink-0 border border-white/10 shadow-sm">
           <FiBell className="text-white" size={24} />
         </div>
         <div className="flex flex-col justify-center gap-[4px]">

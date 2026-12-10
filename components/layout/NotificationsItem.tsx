@@ -8,6 +8,7 @@ import {
   FaBell
 } from 'react-icons/fa6';
 import type { NotificationType } from '@/types/api.types';
+import { resolveNotificationRoute } from '@/lib/notification-routes';
 
 //Data structure — matches backend Notification schema
 export interface NotificationItemProps {
@@ -20,15 +21,6 @@ export interface NotificationItemProps {
   createdAt: string;
   onMarkRead?: (id: string) => void;
 }
-
-// Map notification types to safe, known frontend routes
-const TYPE_ROUTES: Record<NotificationType, string> = {
-  'MESSAGE': '/messages',
-  'INVITE': '/connections',
-  'PROJECT_CREATED': '/workspace',
-  'TASK_ASSIGNED': '/workspace/tasks',
-  'SYSTEM': '/dashboard',
-};
 
 // Map backend notification types to icons
 const TYPE_ICONS: Record<NotificationType, React.ElementType> = {
@@ -67,37 +59,14 @@ export default function NotificationItem({
       onMarkRead(id);
     }
     
-    // Set a default fallback using TYPE_ROUTES
-        let finalRoute = TYPE_ROUTES[type] || '/dashboard';
-    
-        // If the backend provided a link, sanitize and normalize it
-        if (link) {
-          let formattedLink = link.startsWith('http') || link.startsWith('/') ? link : `/${link}`;
-          
-          // --- ROUTE NORMALIZATION ALIASES ---
-          // Intercept incomplete backend links and patch them to the correct frontend paths
-          
-          if (formattedLink.includes('/wallet')) {
-            formattedLink =  '/payment/wallet';
-          } 
-          else if (formattedLink.includes('/escrow')) {
-            formattedLink = formattedLink.replace('/escrow', '/payment');
-          }
-          else if (formattedLink.includes('/agreements')) {
-            formattedLink =  '/workspace/agreements'; 
-          }
-          // Add more aliases here as you discover backend mismatches
-    
-          finalRoute = formattedLink;
-        }
-    
-        // Execute the redirect
-        router.push(finalRoute);
-  }
-    
+    router.push(resolveNotificationRoute({ type, title, message, link }));
+  };
 
   return (
     <div 
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter') handleClick(); }}
       onClick={handleClick}
       className={`${isRead ? 'bg-white/5' : 'bg-white/10 border-primary-green/20'} hover:bg-white/15 transition-colors cursor-pointer rounded-[20px] px-4 py-3 flex items-start gap-3 w-full border border-white/5`}
     >
@@ -113,14 +82,14 @@ export default function NotificationItem({
           <span className={`font-sans text-[14px] leading-4.25 ${isRead ? 'font-medium text-foreground/70' : 'font-bold text-foreground'}`}>
             {title}
           </span>
-          <span className="font-sans font-normal text-[14px] leading-4.25 text-foreground/60 wrap-break-word">
+          <span className="font-sans font-normal text-[14px] leading-4.25 text-text-muted-theme wrap-break-word">
             {message}
           </span>
         </div>
         
         {/* Timestamp */}
         <div className="flex items-center gap-2">
-          <span className="font-medium text-[12px] leading-3.5 text-foreground/40 font-sans">
+          <span className="font-medium text-[12px] leading-3.5 text-text-muted-theme font-sans">
             {formatRelativeTime(createdAt)}
           </span>
           {!isRead && (

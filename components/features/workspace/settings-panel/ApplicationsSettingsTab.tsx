@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { FiInbox, FiCheck, FiX, FiPaperclip, FiMapPin, FiBriefcase } from "react-icons/fi";
 import Avatar from "@/components/ui/Avatar";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { Project } from "@/types/api.types";
 import { useProjects } from "@/hooks/projects/useProjects";
 
@@ -26,6 +27,8 @@ export default function ApplicationsSettingsTab({
   onError
 }: ApplicationsSettingsTabProps) {
   const { useProjectApplications, useReviewApplication } = useProjects();
+  // Which application the owner is about to accept/decline (drives the confirmation modal)
+  const [pending, setPending] = useState<{ id: string; action: "ACCEPTED" | "DECLINED"; name: string } | null>(null);
   
   const projectId = project?.id || "";
   const { data: applications = [], isLoading } = useProjectApplications(projectId);
@@ -33,26 +36,22 @@ export default function ApplicationsSettingsTab({
 
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
 
-  const handleAccept = async (applicationId: string) => {
-    if (confirm("Accept this application? They will be added to the project as a collaborator.")) {
-      try {
-        await reviewMutation.mutateAsync({ applicationId, status: "ACCEPTED" });
-        onSuccess?.("Application accepted successfully.");
-      } catch (error: any) {
-          onError?.(error.message || "Failed to accept application.");
-        }
+  const handleConfirm = async () => {
+    if (!pending) return;
+    const { id, action } = pending;
+    try {
+      await reviewMutation.mutateAsync({ applicationId: id, status: action });
+      onSuccess?.(action === "ACCEPTED" ? "Application accepted successfully." : "Application declined.");
+    } catch (error: any) {
+      onError?.(error?.message || (action === "ACCEPTED" ? "Failed to accept application." : "Failed to decline application."));
+    } finally {
+      setPending(null);
     }
   };
 
-  const handleDecline = async (applicationId: string) => {
-    if (confirm("Are you sure you want to decline this application?")) {
-      try {
-      await reviewMutation.mutateAsync({ applicationId, status: "DECLINED" });
-      onSuccess?.("Application declined.");
-      } catch (error: any) {
-          onError?.(error.message || "Failed to decline application.");
-        }
-    }
+  const nameOf = (app: any) => {
+    const a = app.applicant || {};
+    return a.displayName || a.firstName || a.email?.split("@")[0] || "this applicant";
   };
 
   if (!project) {
@@ -143,7 +142,7 @@ export default function ApplicationsSettingsTab({
                     {/* Accept / Decline Buttons - Moved to Top Right */}
                     <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
                       <button 
-                        onClick={() => handleDecline(app.id)}
+                        onClick={() => setPending({ id: app.id, action: "DECLINED", name: applicantName })}
                         disabled={reviewMutation.isPending}
                         title="Decline Application"
                         className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 hover:bg-accent-red/20 text-white/50 hover:text-accent-red transition-colors disabled:opacity-50"
@@ -151,7 +150,7 @@ export default function ApplicationsSettingsTab({
                         <FiX size={18} />
                       </button>
                       <button 
-                        onClick={() => handleAccept(app.id)}
+                        onClick={() => setPending({ id: app.id, action: "ACCEPTED", name: applicantName })}
                         disabled={reviewMutation.isPending}
                         className="flex items-center gap-2 px-5 h-10 rounded-full bg-primary-green hover:bg-accent-green-success text-white font-sans font-bold text-[13px] transition-colors shadow-[0_4px_12px_rgba(115,191,68,0.25)] disabled:opacity-50"
                       >
@@ -225,6 +224,30 @@ export default function ApplicationsSettingsTab({
           )}
         </div>
       </div>
+
+      <ConfirmationModal
+        isOpen={Boolean(pending)}
+        onClose={() => !reviewMutation.isPending && setPending(null)}
+        onConfirm={handleConfirm}
+        title={pending?.action === "ACCEPTED" ? "Accept Application" : "Decline Application"}
+        description={
+          pending?.action === "ACCEPTED" ? (
+            <>
+              Accept <span className="text-white font-semibold">{pending?.name}</span>? They will be added to the
+              project as a collaborator.
+            </>
+          ) : (
+            <>
+              Decline <span className="text-white font-semibold">{pending?.name}</span>&apos;s application? They will
+              be notified that it wasn&apos;t accepted.
+            </>
+          )
+        }
+        confirmText={pending?.action === "ACCEPTED" ? "Accept" : "Decline"}
+        cancelText="Cancel"
+        variant={pending?.action === "ACCEPTED" ? "warning" : "danger"}
+        isLoading={reviewMutation.isPending}
+      />
     </div>
   );
 }

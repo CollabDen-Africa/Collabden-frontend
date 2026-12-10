@@ -99,16 +99,6 @@ export const useProfile = () => {
       queryFn: () => profileService.browseCollaborators(filters),
     });
 
-  // Add endorsement
-  const useAddEndorsement = (userId: string) =>
-    useMutation({
-      mutationFn: (content: string) => profileService.addEndorsement(userId, content),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["profile", userId] });
-      },
-      meta: { errorContext: "profile.endorse" },
-    });
-
   // Get portfolio
   const usePortfolio = (userId: string) =>
     useQuery({
@@ -127,6 +117,100 @@ export const useProfile = () => {
       meta: { errorContext: "profile.portfolio" },
     });
 
+  // Projects you and this person both worked on (the verification list for endorsing / testimonials)
+    const useSharedProjects = (userId: string, enabled = true) =>
+      useQuery({
+        queryKey: ["profile", "shared-projects", userId],
+        queryFn: () => profileService.getSharedProjects(userId),
+        enabled: !!userId && enabled,
+        retry: false,
+      });
+  
+    // Skill endorsement. The modal shows its own error, so no toast.
+    const useEndorseSkill = (userId: string) =>
+      useMutation({
+        mutationFn: (data: { skill: string; projectId: string; content?: string }) => profileService.endorseSkill(userId, data),
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+        },
+        meta: { errorContext: "profile.endorse", toast: false },
+      });
+  
+    // Testimonial for a completed project.
+    const useWriteTestimonial = (userId: string) =>
+      useMutation({
+        mutationFn: ({ projectId, ...data }: { projectId: string; rating?: number | null; content: string }) =>
+          profileService.addProjectEndorsement(projectId, { ...data, recipientId: userId }),
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+          queryClient.invalidateQueries({ queryKey: ["profile", "shared-projects", userId] });
+        },
+        meta: { errorContext: "profile.testimonial", toast: false },
+      });
+
+    // Managing endorsements. After any of these the profile and the shared-projects list change
+    // (a withdrawn testimonial lets you write another one for that project).
+     const refreshEndorsements = (userId: string) => {
+        queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+        queryClient.invalidateQueries({ queryKey: ["profile", "shared-projects", userId] });
+      };
+    
+    // The edit modal shows its own error, so no toast.
+    const useUpdateEndorsement = (userId: string) =>
+        useMutation({
+          mutationFn: ({ id, ...data }: { id: string; content?: string | null; rating?: number | null }) =>
+            profileService.updateEndorsement(id, data),
+          onSuccess: () => refreshEndorsements(userId),
+          meta: { errorContext: "profile.endorsementManage", toast: false },
+        });
+    
+    // Withdraw / hide report failures with the global toast.
+     const useWithdrawEndorsement = (userId: string) =>
+        useMutation({
+          mutationFn: (id: string) => profileService.deleteEndorsement(id),
+          onSuccess: () => refreshEndorsements(userId),
+          meta: { errorContext: "profile.endorsementManage" },
+        });
+    
+      const useSetEndorsementVisibility = (userId: string) =>
+        useMutation({
+          mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => profileService.setEndorsementVisibility(id, hidden),
+          onSuccess: () => refreshEndorsements(userId),
+          meta: { errorContext: "profile.endorsementManage" },
+        });
+    
+      // Portfolio links (external work), stored as plain URLs on the profile. 
+      const refreshOwnLinks = (userId: string) => {
+        queryClient.invalidateQueries({ queryKey: ["auth", "profile"] });
+        queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+      };
+
+    const useAddPortfolioLink = (userId: string) =>
+      useMutation({
+        mutationFn: (data: Parameters<typeof profileService.addPortfolioLink>[0]) => profileService.addPortfolioLink(data),
+        onSuccess: () => refreshOwnLinks(userId),
+        meta: { errorContext: "profile.portfolioLink", toast: false },
+      });
+  
+    const useRemovePortfolioLink = (userId: string) =>
+      useMutation({
+        mutationFn: (linkId: string) => profileService.removePortfolioLink(linkId),
+        onSuccess: () => refreshOwnLinks(userId),
+        meta: { errorContext: "profile.portfolioLink" },
+      });
+
+    // Title / image / site name of a link, read by our own server route. Cached for an hour; a link
+      // that can't be previewed just shows its domain, so failures are silent (no toast, no retries).
+      const useLinkPreview = (url: string) =>
+        useQuery({
+          queryKey: ["link-preview", url],
+          queryFn: () => profileService.fetchLinkPreview(url),
+          enabled: !!url,
+          staleTime: 60 * 60 * 1000,
+          gcTime: 2 * 60 * 60 * 1000,
+          retry: false,
+        });
+
   return {
     useCurrentProfile,
     useUserProfile,
@@ -138,8 +222,16 @@ export const useProfile = () => {
     useUpdateAvatar,
     useCompleteness,
     useBrowseCollaborators,
-    useAddEndorsement,
     usePortfolio,
     useUpdatePortfolioEntry,
+    useAddPortfolioLink,
+    useRemovePortfolioLink,
+    useSharedProjects,
+    useEndorseSkill,
+    useWriteTestimonial,
+    useUpdateEndorsement,
+    useWithdrawEndorsement,
+    useSetEndorsementVisibility,
+    useLinkPreview,
   };
 };

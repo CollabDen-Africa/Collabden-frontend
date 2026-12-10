@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import NotificationBell from "../ui/Notifications";
 import OnboardingTooltip from "../ui/Tooltip";
 import { usePathname, useRouter } from "next/navigation";
-import { FiSearch } from "react-icons/fi";
+import { FiSearch, FiX, FiArrowRight } from "react-icons/fi";
 import ProfileMenu from "../ui/ProfileMenu";
 import { CurrentPlanPill } from "@/components/features/subscription/CurrentPlan";
 
@@ -35,6 +35,7 @@ export default function DashboardHeader({
   const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const isMainDashboard = pathname === "/dashboard";
   const isMessagesPage = pathname === "/messages";
   const greetingName = user?.firstName || user?.email?.split("@")[0] || "there";
@@ -61,6 +62,21 @@ export default function DashboardHeader({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [currentStep]);
+
+  // Press "/" anywhere on the dashboard to jump into the search bar
+  useEffect(() => {
+    if (!isMainDashboard) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isMainDashboard]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +113,7 @@ export default function DashboardHeader({
                   onSkip={() => onSkip?.()}
                   nextLabel="Start tour"
                   direction="right-of"
+                  sideFrom="xl"
                   arrowOffset="30px"
                 />
               )}
@@ -139,21 +156,63 @@ export default function DashboardHeader({
             <div className="w-full xl:max-w-177.75">
               <form
                 onSubmit={handleSearch}
-                className="flex items-center gap-2.5 bg-black/20 w-full h-13 pl-5 lg:pl-6.25 pr-5 lg:pr-7.5 rounded-[50px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] focus-within:border-primary-green backdrop-blur-md">
-                <button type="submit" className="shrink-0 outline-none">
-                <FiSearch
-                  className="text-foreground/30 hover:text-primary-green transition-colors"
-                  size={18}
-                  strokeWidth={2.5}
-                />
-                </button>  
+                role="search"
+                onClick={() => searchInputRef.current?.focus()}
+                className="group flex items-center gap-2.5 bg-black/20 w-full h-13 pl-5 lg:pl-6.25 pr-2.5 lg:pr-3 rounded-[50px] border border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] cursor-text transition-all duration-200 hover:border-primary-green/50 hover:bg-black/30 focus-within:border-primary-green focus-within:ring-4 focus-within:ring-primary-green/15 backdrop-blur-md"
+              >
+                <button type="submit" aria-label="Search" className="shrink-0 outline-none cursor-pointer">
+                  <FiSearch
+                    className="text-text-muted-theme group-hover:text-primary-green group-focus-within:text-primary-green transition-colors"
+                    size={18}
+                    strokeWidth={2.5}
+                  />
+                </button>
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setSearchQuery("");
+                      e.currentTarget.blur();
+                    }
+                  }}
                   placeholder="Search projects, collaborators..."
-                  className="bg-transparent border-none outline-none text-foreground text-[14px] placeholder:text-foreground/30 w-full font-medium font-sans min-w-0"
+                  aria-label="Search projects, collaborators and more"
+                  className="bg-transparent border-none outline-none text-foreground text-[14px] placeholder:text-text-muted-theme w-full font-medium font-sans min-w-0"
                 />
+                {searchQuery ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSearchQuery("");
+                        searchInputRef.current?.focus();
+                      }}
+                      className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-text-muted-theme hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      <FiX size={15} />
+                    </button>
+                    <button
+                      type="submit"
+                      aria-label="Run search"
+                      className="shrink-0 h-8.5 px-3.5 rounded-full bg-primary-green text-white flex items-center gap-1.5 text-xs font-bold transition-all hover:brightness-110 active:scale-95 cursor-pointer"
+                    >
+                      <span className="hidden sm:inline">Search</span>
+                      <FiArrowRight size={14} />
+                    </button>
+                  </>
+                ) : (
+                  <kbd
+                    aria-hidden="true"
+                    className="hidden md:flex shrink-0 items-center justify-center h-6 min-w-6 px-1.5 mr-2 rounded-md border border-white/15 bg-white/5 text-[11px] font-semibold text-text-muted-theme group-focus-within:opacity-0 transition-opacity"
+                  >
+                    /
+                  </kbd>
+                )}
               </form>
             </div>
           </div>

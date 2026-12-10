@@ -16,7 +16,6 @@ import PaymentOverview from "@/components/features/workspace/payments/payment-ov
 
 // Overview Sub-Views
 import TransactionsView from "@/components/features/workspace/payments/payment-overview/TransactionsView";
-import RoyaltySettingsView from "@/components/features/workspace/payments/payment-overview/RoyaltySettingsView";
 
 // Wallet & Escrow Funding Flow
 import FundWalletSetup from "@/components/features/workspace/payments/payment-setup/FundWalletSetup";
@@ -43,8 +42,7 @@ export type PaymentFlowStep =
   | "escrow_approvals"
   | "escrow_funding"
   | "overview"
-  | "transactions"
-  | "royalty_settings";
+  | "transactions";
 
   export interface MilestoneData {
     id: number;
@@ -116,9 +114,8 @@ function PaymentsWizard() {
 
     useEffect(() => {
       if (isOwner && escrowStatusData && currentStep === "setup_start") {
-        if (escrowStatusData.status === "PENDING_APPROVALS") {
-          setCurrentStep("escrow_approvals");
-        } else if (escrowStatusData.status === "PENDING_FUNDING") {
+        // Backend EscrowStatus: PENDING_FUNDING | FUNDED | LOCKED | COMPLETED
+        if (escrowStatusData.status === "PENDING_FUNDING") {
           setCurrentStep("escrow_funding");
         }
       }
@@ -193,12 +190,12 @@ function PaymentsWizard() {
         
         // Auto-route based on the backend status
         switch (escrowStatusData.status) {
-          case "PENDING_APPROVALS":
           case "PENDING_FUNDING":
             setCurrentStep("escrow_funding");
             break;
           case "FUNDED":
-          case "ACTIVE":
+          case "LOCKED":
+          case "COMPLETED":
             setCurrentStep("overview");
             break;
           default:
@@ -207,13 +204,14 @@ function PaymentsWizard() {
       };
 
   // --- Collaborator Review And Approval ---
-  const isSetupFlow = !["overview", "transactions", "royalty_settings"].includes(currentStep);
+  const isSetupFlow = !["overview", "transactions"].includes(currentStep);
   const isEscrowFlow = currentStep.startsWith("escrow_");  
       
         // Intercept Collaborators
         if (!isOwner && activeProject) {
           // If the escrow hasn't even been configured by the owner yet
           if (!escrowStatusData || escrowStatusData.status === "PENDING_CONFIGURATION") {
+            // (no escrow yet -> the status endpoint 404s and data is undefined)
             return (
               <div className="w-full h-full flex items-center justify-center">
                 <div className="bg-black/15 border border-white/5 rounded-[30px] p-8 flex flex-col items-center max-w-md text-center backdrop-blur-md">
@@ -227,8 +225,10 @@ function PaymentsWizard() {
           }
       
           // Check if this specific collaborator has already approved
+          // GET /escrow/status returns allocations as { user: {id,...}, approvalStatus, ... } (no top-level userId),
+          // while GET /escrow returns { userId, ... }. Accept both.
           const hasApproved = escrowStatusData.allocations?.some(
-            (a: any) => a.userId === user?.id && a.approvalStatus === "APPROVED"
+            (a: any) => (a.user?.id ?? a.userId) === user?.id && a.approvalStatus === "APPROVED"
           );
       
           // If they haven't approved, lock them into the Review component
@@ -324,11 +324,9 @@ function PaymentsWizard() {
     
           // Overview 
           case "overview":
-            return <PaymentOverview onFundEscrow={handleStartEscrowFlow} onConfigureTerms={() => setCurrentStep("escrow_terms")} onViewTransactions={() => setCurrentStep("transactions")} onRoyaltySettings={() => setCurrentStep("royalty_settings")} />;
+            return <PaymentOverview onFundEscrow={handleStartEscrowFlow} onConfigureTerms={() => setCurrentStep("escrow_terms")} onViewTransactions={() => setCurrentStep("transactions")} />;
           case "transactions":
             return <TransactionsView onBack={() => setCurrentStep("overview")} />;
-          case "royalty_settings":
-            return <RoyaltySettingsView onBack={() => setCurrentStep("overview")} />;
           default:
             return <PaymentSetup
               onContinueToWallet={() => setCurrentStep("fund_wallet")} />;
@@ -338,7 +336,7 @@ function PaymentsWizard() {
     const stepContent = (
       <ErrorBoundary
         key={currentStep}
-        onBack={() => setCurrentStep("overview")}
+        onBack={currentStep === "overview" ? undefined : () => setCurrentStep("overview")}
         backLabel="Back to payments overview"
       >
         {renderStepContent()}

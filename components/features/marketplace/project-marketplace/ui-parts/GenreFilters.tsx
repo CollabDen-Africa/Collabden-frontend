@@ -19,7 +19,7 @@ export const GenreFilters: React.FC<GenreFiltersProps> = ({ selectedGenre, onSel
           className={`whitespace-nowrap px-6 py-2.5 rounded-full text-sm font-medium transition-all ${
             selectedGenre === genre
               ? 'bg-primary-green text-white shadow-lg shadow-primary-green/20' 
-              : 'bg-white/15 text-text-muted hover:bg-black/15 hover:text-white border border-border-muted'
+              : 'bg-glass-bg text-text-muted hover:bg-black/15 hover:text-white border border-border-muted'
           }`}
         >
           {genre}
