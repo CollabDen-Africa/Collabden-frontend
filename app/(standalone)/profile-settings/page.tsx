@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState} from "react";
+import React, { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import SettingsSidebar from "@/components/features/profile/SettingsSidebar";
 import ProfileSettingsContent from "@/components/features/profile/ProfileSettingsPersonal";
 import ProfileSettingsLinkedAccounts from "@/components/features/profile/ProfileSettingsLinkedAccounts";
@@ -11,10 +12,11 @@ import ProfileSettingsPrivacy from "@/components/features/profile/ProfileSetting
 import ProfileSettingsActivity from "@/components/features/profile/ProfileSettingsActivity";
 import ProfileSettingsSupport from "@/components/features/profile/ProfileSettingsSupport";
 
-export default function SettingsPage() {
+function SettingsPageContent() {
 
   // Default tab
-  const [activeTab, setActiveTab] = useState("my-profile");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "my-profile");
 
   // Determine which content component to show
     const renderTabContent = () => {
@@ -22,7 +24,7 @@ export default function SettingsPage() {
         case "linked-accounts":
           return <ProfileSettingsLinkedAccounts />;
         case "subscriptions":
-          return <ProfileSettingsSubscriptions />;
+          return <ProfileSettingsSubscriptions initialView={searchParams.get("view") === "plans" ? "UPGRADE" : "OVERVIEW"} />;
         case "notifications":
           return <ProfileSettingsNotifications />;
         case "security":
@@ -50,5 +52,13 @@ export default function SettingsPage() {
         {renderTabContent()}
       </div>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SettingsPageContent />
+    </Suspense>
   );
 }

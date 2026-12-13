@@ -6,7 +6,7 @@ import { FiCreditCard, FiDownload, FiLoader, FiPlus, FiTrash, FiCheckCircle, FiD
 import { useSubscription } from "@/hooks/subscription/useSubscription";
 
 // --- TIER DATA ---
-const TIERS = {
+const FALLBACK_TIERS = {
   BASIC: {
     name: "Basic",
     priceMonthly: 0,
@@ -37,8 +37,15 @@ const TIERS = {
   }
 };
 
-export default function ProfileSettingsSubscriptions() {
+type TierKey = keyof typeof FALLBACK_TIERS;
+
+export default function ProfileSettingsSubscriptions({
+  initialView = "OVERVIEW",
+}: {
+  initialView?: "OVERVIEW" | "UPGRADE" | "PAYMENT";
+}) {
   const {
+    usePlans,
     useMySubscription,
     useSubscribe,
     useCancelSubscription,
@@ -51,6 +58,25 @@ export default function ProfileSettingsSubscriptions() {
   } = useSubscription();
 
   const { data: subscription, isLoading: isSubLoading } = useMySubscription();
+  const { data: backendPlans } = usePlans();
+
+  // Backend plans are the source of truth for price/features; fall back to local defaults.
+  const TIERS = (Object.keys(FALLBACK_TIERS) as TierKey[]).reduce((acc, key) => {
+    const fallback = FALLBACK_TIERS[key];
+    const remote = (Array.isArray(backendPlans) ? backendPlans : []).find(
+      (p: any) => p?.tier === key
+    ) as any;
+    acc[key] = remote
+      ? {
+          name: remote.name || fallback.name,
+          priceMonthly: remote.priceMonthly ?? fallback.priceMonthly,
+          priceAnnual: remote.priceAnnual ?? fallback.priceAnnual,
+          storageGB: Number(remote.limits?.storageGB) || fallback.storageGB,
+          features: remote.features?.length ? remote.features : fallback.features,
+        }
+      : fallback;
+    return acc;
+  }, {} as Record<TierKey, (typeof FALLBACK_TIERS)[TierKey]>);
   const { data: billing = { invoices: [], total: 0 } } = useBillingHistory(1, 10);
   const { data: cards = [] } = usePaymentMethods();
 
@@ -62,7 +88,7 @@ export default function ProfileSettingsSubscriptions() {
   const setDefaultCardMutation = useSetDefaultPaymentMethod();
 
   // UI Toggles
-  const [activeView, setActiveView] = useState<"OVERVIEW" | "UPGRADE" | "PAYMENT">("OVERVIEW");
+  const [activeView, setActiveView] = useState<"OVERVIEW" | "UPGRADE" | "PAYMENT">(initialView);
   const [billingCycle, setBillingCycle] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
   const [showAddCard, setShowAddCard] = useState(false);
 
@@ -111,7 +137,7 @@ export default function ProfileSettingsSubscriptions() {
     }
   };
 
-  const activePlanKey = (subscription?.tier?.toUpperCase() || "BASIC") as keyof typeof TIERS;
+  const activePlanKey = (subscription?.tier?.toUpperCase() || "BASIC") as TierKey;
   const activePlanData = TIERS[activePlanKey];
   const statusColorClass = subscription?.status === "ACTIVE" ? "text-primary-green" : "text-red-400";
 
