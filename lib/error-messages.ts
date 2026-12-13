@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getErrorMessage } from "./error-handler"; // adjust path to wherever error-handler.ts lives
+import { getErrorMessage } from "./error-handler"; 
 
 /* -------------------------------------------------------------------------- */
 /*  1. Kinds: what went wrong, independent of which page it happened on       */
@@ -315,6 +315,16 @@ export const ERROR_CONTEXTS = {
   },
   "notifications.markRead": {
     default: "We couldn't update your notifications. Please try again.",
+  },
+  "notifications.clear": {
+    default: "We couldn't clear your notifications. Please try again.",
+  },
+  "activities.clear": {
+    default: "We couldn't clear that activity. Please try again.",
+    kinds: {
+      forbidden: "You need to be on this project to clear its activity.",
+      notFound: "We couldn't find that project.",
+    },
   },
   "royalties.load": {
     default:
@@ -748,6 +758,30 @@ export const ERROR_CONTEXTS = {
         "You've sent a few tickets already. Please wait a bit before sending another.",
     },
   },
+  "feedback.submit": {
+    default: "We couldn't send your feedback. Please try again.",
+    kinds: {
+    validation: "Please check your feedback: the topic needs at least 3 characters and the message at least 10.",
+    rateLimited: "You've sent a lot of feedback recently. Please try again in a little while.",
+    },
+  },
+  "featureRequests.load": {
+    default: "We couldn't load feature requests. Please refresh and try again.",
+  },
+  "featureRequests.create": {
+    default: "We couldn't post your request. Please try again.",
+    kinds: {
+      validation: "Please check your request: the title needs at least 5 characters and the details at least 10.",
+      rateLimited: "You've posted a few requests already. Please try again in a little while.",
+    },
+  },
+  "featureRequests.vote": {
+    default: "We couldn't save your vote. Please try again.",
+    kinds: {
+    notFound: "That request no longer exists.",
+    alreadyExists: "Voting on this request is closed.",
+    },
+  },
   "settings.linkAccount": {
     default: "We couldn't link that account. Please try again.",
     kinds: {
@@ -851,8 +885,7 @@ export const ERROR_CONTEXTS = {
     default: "We couldn't save your payment terms. Please try again.",
     kinds: {
       forbidden: "Only the project owner can change payment terms.",
-      validation:
-        "Please check your milestones and amounts. They need to add up to your project budget.",
+      validation: "Some of your payment terms aren't valid. Please check the amounts and dates (the funding deadline can't be in the past) and try again.",
     },
   },
   "payments.escrowApprove": {
@@ -999,6 +1032,15 @@ export const ERROR_CONTEXTS = {
         "You can't remove your only payment method while a subscription is active.",
     },
   },
+  "escrow.moveDueDate": {
+     default: "We couldn't change that due date. Please try again.",
+     kinds: {
+       forbidden: "Only the project owner can change a milestone's due date.",
+       notFound: "We couldn't find that milestone.",
+       alreadyExists: "This milestone's due date can't be moved now. It has been submitted or paid, or the escrow isn't funded yet.",
+       validation: "Please pick a date that is today or later.",
+     },
+   },
 } as const satisfies Record<string, ContextRule>;
 
 export type ErrorContext = keyof typeof ERROR_CONTEXTS;

@@ -1,5 +1,6 @@
 "use client";
 import { FiMusic } from "react-icons/fi";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface PayoutProgressProps {
   data: {
@@ -15,11 +16,11 @@ interface PayoutProgressProps {
 }
 
 export default function PayoutProgress({ data }: PayoutProgressProps) {
-  const formatAmount = (val: number) => `${data.currencySymbol}${val.toLocaleString()}`;
-  const progressPercent = data.totalBudget > 0 ? (data.paidOut / data.totalBudget) * 100 : 0;
+  const formatAmount = (val: number | string) => formatMoney(val, data.currencySymbol);
+  const progressPercent = toNum(data.totalBudget) > 0 ? Math.min(100, (toNum(data.paidOut) / toNum(data.totalBudget)) * 100) : 0;
 
   return (
-    <div className="w-full bg-black/15 border border-white/5 rounded-[50px] p-8 mt-8 flex flex-col gap-8 backdrop-blur-md">
+    <div className="w-full bg-black/15 border border-white/5 rounded-[30px] sm:rounded-[50px] p-5 sm:p-8 mt-8 flex flex-col gap-8 backdrop-blur-md">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-center gap-5 w-full">
@@ -35,11 +36,11 @@ export default function PayoutProgress({ data }: PayoutProgressProps) {
         <div className="flex flex-col sm:flex-row items-start  justify-between sm:items-end w-full">
           <div className="flex flex-col">
             <span className="font-raleway text-[15px] text-white/60">Released to Collaborators</span>
-            <span className="font-raleway font-bold text-[32px] text-primary-green">{formatAmount(data.paidOut)}</span>
+            <span className="font-raleway font-bold text-[26px] sm:text-[32px] text-primary-green">{formatAmount(data.paidOut)}</span>
           </div>
           <div className="flex flex-col sm:text-right">
             <span className="font-raleway text-[15px] text-white/60">Total Track Budget</span>
-            <span className="font-raleway font-bold text-[32px] text-white">{formatAmount(data.totalBudget)}</span>
+            <span className="font-raleway font-bold text-[26px] sm:text-[32px] text-white">{formatAmount(data.totalBudget)}</span>
           </div>
         </div>
 

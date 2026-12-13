@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import paymentService from "@/services/payment.service";
 import type {
   InitializeFundingPayload,
@@ -6,6 +6,7 @@ import type {
   UpdateBankAccountPayload,
   RequestWithdrawalPayload,
 } from "@/types/api.types";
+
 
 export const usePayment = () => {
   const queryClient = useQueryClient();
@@ -25,6 +26,29 @@ export const usePayment = () => {
       queryFn: () => paymentService.getTransactions(type, status, page, limit),
       meta: { errorContext: "payments.load" },
     });
+
+  // Transaction history with server-side search, date range and paging
+    const useTransactionsPage = (params: {
+      type?: string;
+      status?: string;
+      q?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      limit?: number;
+    }) =>
+      useQuery({
+        queryKey: ["payments", "transactions", "page", params],
+        queryFn: () => paymentService.getTransactionsPage(params),
+        placeholderData: keepPreviousData,
+      });
+
+    // All-time totals + monthly series
+      const useEarnings = (months = 6) =>
+        useQuery({
+          queryKey: ["payments", "earnings", months],
+          queryFn: () => paymentService.getEarnings(months),
+        });
 
   // Initialize Funding (Flutterwave checkouts)
   const useInitializeFunding = () =>
@@ -104,6 +128,8 @@ export const usePayment = () => {
   return {
     useWallet,
     useTransactions,
+    useTransactionsPage,
+    useEarnings,
     useInitializeFunding,
     useBankAccounts,
     useAddBankAccount,

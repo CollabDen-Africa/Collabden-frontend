@@ -1,5 +1,6 @@
 "use client";
 import Avatar from "@/components/ui/Avatar";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface CrewAllocationsProps {
   currencySymbol?: string;
@@ -15,7 +16,7 @@ export default function CrewAllocations({
   collaborators = [],
  royaltySplits = [] 
 }: CrewAllocationsProps) {
-  const formatAmount = (val: number) => `${currencySymbol}${val.toLocaleString()}`;
+  const formatAmount = (val: number | string) => formatMoney(val, currencySymbol);
 
   // Merge users who have either an upfront allocation or a royalty split
   const activeUserIds = Array.from(new Set([
@@ -28,9 +29,9 @@ export default function CrewAllocations({
     const alloc = allocations.find(a => a.userId === userId);
     const royaltyRecord = royaltySplits.find(r => r.userId === userId);
     
-    const allocated = alloc?.totalAmount || 0;
-    const paid = alloc?.releasedAmount || 0;
-    const progress = allocated > 0 ? Math.round((paid / allocated) * 100) : 0;
+    const allocated = toNum(alloc?.totalAmount);
+    const paid = toNum(alloc?.releasedAmount);
+    const progress = allocated > 0 ? Math.min(100, Math.round((paid / allocated) * 100)) : 0;
     const royaltyShare = royaltyRecord ? Number(royaltyRecord.royaltyShare) : 0;
     
     let status = "Payout Pending";
@@ -87,7 +88,7 @@ export default function CrewAllocations({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       
                       {/* Profile */}
-                      <div className="flex items-center gap-3.5">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <Avatar name={member.name} className="w-11.5 h-11.5 md:w-12.5 md:h-12.5 shrink-0 text-[14px] md:text-[16px]" />
                         <div className="flex flex-col">
                           <h4 className="font-raleway font-bold text-[15px] md:text-[17px] text-white leading-snug">{member.name}</h4>

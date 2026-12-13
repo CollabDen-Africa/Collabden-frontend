@@ -1,6 +1,7 @@
 "use client";
 import { FiArrowDownRight,  FiClock, FiArrowUpLeft } from "react-icons/fi";
 import { IoWalletOutline } from "react-icons/io5";
+import { formatMoney } from "@/lib/format-money";
 
 interface BudgetSummaryProps {
   data: {
@@ -14,7 +15,7 @@ interface BudgetSummaryProps {
 }
 
 export default function BudgetSummary({ data }: BudgetSummaryProps) {
-  const formatAmount = (val: number) => `${data.currencySymbol}${val.toLocaleString()}`;
+  const formatAmount = (val: number | string) => formatMoney(val, data.currencySymbol);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 w-full mt-6">
@@ -83,7 +84,7 @@ export default function BudgetSummary({ data }: BudgetSummaryProps) {
         </div>
         <div className="mt-5">
           <h3 className="font-raleway font-bold text-[26px] text-white truncate">{formatAmount(data.remainingInEscrow)}</h3>
-          <p className="font-raleway font-normal text-[11px] text-text-muted mt-1 truncate">Pending withdrawal.</p>
+          <p className="font-raleway font-normal text-[11px] text-text-muted mt-1 truncate">Still locked for upcoming milestones.</p>
         </div>
       </div>
 

@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { FiSearch, FiCheckCircle, FiClock, FiRefreshCw, FiInbox } from "react-icons/fi";
 import EmptyState from "@/components/ui/EmptyState";
 import Select from "@/components/ui/Select";
+import { Pagination } from "@/components/ui/Pagination";
+import { getFriendlyMessage } from "@/lib/error-messages";
 import { usePayment } from "@/hooks/payment/usePayment";
 import type { Transaction, TransactionType } from "@/types/payments.types";
 
@@ -11,44 +13,75 @@ const TABLE_HEADERS = ["Date", "Type", "Description", "Status", "Amount", "Refer
 
 export default function TransactionsPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("All types");
   const [statusFilter, setStatusFilter] = useState("All status");
   const [timeFilter, setTimeFilter] = useState("All time");
+  const [page, setPage] = useState(1);
 
-  const { useTransactions, useWallet } = usePayment();
+  const { useTransactionsPage, useWallet } = usePayment();
   const { data: wallet } = useWallet();
   const currency = wallet?.currency || "USD";
 
-  // Map UI dropdowns to actual API Enums
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  // Any filter change goes back to page 1
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQuery, typeFilter, statusFilter, timeFilter]);
+
   const apiStatusMap: Record<string, string | undefined> = {
     "All status": undefined,
-    "Successful": "COMPLETED",
-    "Processing": "PENDING",
-    "Pending": "PENDING",
-    "Failed": "FAILED",
+    Successful: "COMPLETED",
+    Processing: "PENDING",
+    Pending: "PENDING",
+    Failed: "FAILED,REVERSED",
   };
 
   const apiTypeMap: Record<string, string | undefined> = {
     "All types": undefined,
     Payment: "FUNDING",
     Withdrawal: "WITHDRAWAL",
-    Escrow: undefined,
+    Escrow: "ESCROW_CREDIT,ESCROW_DEBIT",
   };
 
-  const { data: txData, isLoading } = useTransactions(
-    apiTypeMap[typeFilter],
-    apiStatusMap[statusFilter],
-    1,
-    50
-  );
+  const toDay = (d: Date) => {
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  };
 
-  const liveTransactions: Transaction[] = useMemo(() => {
+  const range = useMemo(() => {
+    const now = new Date();
+    if (timeFilter === "Today") return { from: toDay(now), to: toDay(now) };
+    if (timeFilter === "Last 7 days") return { from: toDay(new Date(Date.now() - 6 * 864e5)), to: toDay(now) };
+    if (timeFilter === "Last 30 days") return { from: toDay(new Date(Date.now() - 29 * 864e5)), to: toDay(now) };
+    return { from: undefined, to: undefined };
+  }, [timeFilter]);
+
+  const PAGE_SIZE = 20;
+  const { data: txData, isLoading, isError, error, refetch } = useTransactionsPage({
+    type: apiTypeMap[typeFilter],
+    status: apiStatusMap[statusFilter],
+    q: debouncedQuery || undefined,
+    from: range.from,
+    to: range.to,
+    page,
+    limit: PAGE_SIZE,
+  });
+
+  const filteredTransactions: Transaction[] = useMemo(() => {
     if (!txData) return [];
-    if (Array.isArray(txData)) return txData;
-    if (Array.isArray((txData as any).transactions)) return (txData as any).transactions;
-    if (Array.isArray((txData as any).data)) return (txData as any).data;
-    return [];
+    if (Array.isArray(txData)) return txData as any;
+    return (txData as any).transactions || [];
   }, [txData]);
+
+  const pagination = (txData as any)?.pagination;
+  const totalPages = pagination?.totalPages || 1;
+  const totalItems = pagination?.total ?? filteredTransactions.length;
 
   const isOutflow = (txn: Transaction) => {
     return txn.amount < 0 || txn.type === "WITHDRAWAL" || txn.type === "ESCROW_DEBIT";
@@ -116,74 +149,26 @@ export default function TransactionsPage() {
     }
   };
 
-  // Filter transactions by Search, Type, Status, and Time
-  const filteredTransactions = useMemo(() => {
-    return liveTransactions.filter((txn: Transaction) => {
-      // Search query filtering
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const desc = txn.description?.toLowerCase() || "";
-        const id = txn.id?.toLowerCase() || "";
-        const ref = txn.reference?.toLowerCase() || "";
-        const type = txn.type?.toLowerCase() || "";
-        const status = txn.status?.toLowerCase() || "";
-        const amountStr = String(txn.amount || "");
+  const pager =
+    totalPages > 1 ? (
+      <div className="px-5 lg:px-8 py-4 border-t border-white/10">
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          currentItemsCount={filteredTransactions.length}
+          totalItems={totalItems}
+          itemName="transactions"
+        />
+      </div>
+    ) : null;
 
-        const matchesSearch =
-          desc.includes(q) ||
-          id.includes(q) ||
-          ref.includes(q) ||
-          type.includes(q) ||
-          status.includes(q) ||
-          amountStr.includes(q);
-
-        if (!matchesSearch) return false;
-      }
-
-      // Type filter (client-side enforcement)
-      if (typeFilter !== "All types") {
-        if (typeFilter === "Payment" && txn.type !== "FUNDING") return false;
-        if (typeFilter === "Withdrawal" && txn.type !== "WITHDRAWAL") return false;
-        if (
-          typeFilter === "Escrow" &&
-          !(txn.type === "ESCROW_CREDIT" || txn.type === "ESCROW_DEBIT" || txn.type?.includes("ESCROW"))
-        ) {
-          return false;
-        }
-      }
-
-      // Status filter (client-side enforcement)
-      if (statusFilter !== "All status") {
-        if (statusFilter === "Successful" && txn.status !== "COMPLETED") return false;
-        if ((statusFilter === "Processing" || statusFilter === "Pending") && txn.status !== "PENDING") {
-          return false;
-        }
-        if (statusFilter === "Failed" && !(txn.status === "FAILED" || txn.status === "REVERSED")) {
-          return false;
-        }
-      }
-
-      // Time filter
-      if (timeFilter !== "All time") {
-        if (!txn.createdAt) return false;
-        const txDate = new Date(txn.createdAt).getTime();
-        if (isNaN(txDate)) return false;
-        const now = Date.now();
-
-        if (timeFilter === "Today") {
-          const startOfToday = new Date();
-          startOfToday.setHours(0, 0, 0, 0);
-          if (txDate < startOfToday.getTime()) return false;
-        } else if (timeFilter === "Last 7 days") {
-          if (txDate < now - 7 * 24 * 60 * 60 * 1000) return false;
-        } else if (timeFilter === "Last 30 days") {
-          if (txDate < now - 30 * 24 * 60 * 60 * 1000) return false;
-        }
-      }
-
-      return true;
-    });
-  }, [liveTransactions, searchQuery, typeFilter, statusFilter, timeFilter]);
+  const fmtDate = (iso?: string) => {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d.getTime())
+      ? d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })
+      : "—";
+  };
 
   return (
     <div className="flex flex-col w-full px-5 lg:px-0">
@@ -193,16 +178,16 @@ export default function TransactionsPage() {
           <FiSearch className="text-white/50 shrink-0" size={20} />
           <input
             type="text"
-            placeholder="Search by project, transaction ID, or name..."
+            placeholder="Search transactions"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="flex-1 ml-3 bg-transparent border-none outline-none text-[14px] lg:text-[16px] font-raleway text-white placeholder:text-white/50"
           />
         </div>
 
-        <div className="flex items-center gap-3 w-full lg:w-auto overflow-visible pb-2 lg:pb-0 z-30">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-3 lg:flex lg:items-center gap-3 w-full lg:w-auto z-30">
           {/* Custom Select for Type */}
-          <div className="w-40">
+          <div className="w-full lg:w-40">
             <Select
               value={typeFilter}
               onChange={setTypeFilter}
@@ -213,7 +198,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Custom Select for Status */}
-          <div className="w-40">
+          <div className="w-full lg:w-40">
             <Select
               value={statusFilter}
               onChange={setStatusFilter}
@@ -230,7 +215,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Time Filter */}
-          <div className="w-40">
+          <div className="w-full lg:w-40">
             <Select
               value={timeFilter}
               onChange={setTimeFilter}
@@ -295,6 +280,11 @@ export default function TransactionsPage() {
             </table>
           </div>
         </div>
+      ) : isError ? (
+        <div role="alert" className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-accent-red-alt/40 bg-accent-red-alt/10 px-4 py-3 text-sm text-accent-red-alt">
+          <span>{getFriendlyMessage(error, "payments.load")}</span>
+          <button onClick={() => refetch()} className="self-start sm:self-auto underline font-medium">Try again</button>
+        </div>
       ) : filteredTransactions.length === 0 ? (
         <div className="mt-8">
           <EmptyState
@@ -304,7 +294,35 @@ export default function TransactionsPage() {
           />
         </div>
       ) : (
-        <div className="w-full bg-black/10 border border-white/20 rounded-[30px] lg:rounded-[40px] overflow-hidden backdrop-blur-xl shadow-xl shadow-primary-green/5 relative z-10">
+        <>
+        {/* Phones: one card per transaction instead of a wide table */}
+        <div className="md:hidden flex flex-col gap-3">
+          {filteredTransactions.map((txn, index) => {
+            const outflow = isOutflow(txn);
+            return (
+              <div key={txn.id || index} className="rounded-3xl bg-black/10 border border-white/20 backdrop-blur-xl p-4 flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-[15px] text-white break-words">{txn.description || "No description provided"}</p>
+                    <p className="text-[13px] text-white/60 mt-0.5">{fmtDate(txn.createdAt)}</p>
+                  </div>
+                  <span className={`shrink-0 font-semibold text-[15px] ${outflow ? "text-accent-red-alt" : "text-primary-green"}`}>
+                    {formatCurrency(txn.amount, txn.type)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="bg-white/10 border border-accent-green-bright/20 px-3 py-1 rounded-full text-[12px] text-white/80 capitalize">
+                    {formatTypeLabel(txn.type)}
+                  </span>
+                  {renderStatusBadge(txn.status)}
+                </div>
+                <p className="text-[12px] text-white/50 break-all">Ref: {txn.reference || txn.id?.slice(0, 10) || "—"}</p>
+              </div>
+            );
+          })}
+          {pager && <div className="rounded-3xl bg-black/10 border border-white/20 overflow-hidden">{pager}</div>}
+        </div>
+        <div className="hidden md:block w-full bg-black/10 border border-white/20 rounded-[30px] lg:rounded-[40px] overflow-hidden backdrop-blur-xl shadow-xl shadow-primary-green/5 relative z-10">
           <div className="w-full overflow-x-auto custom-scrollbar">
             <table className="w-full min-w-250 text-left border-collapse">
               <thead>
@@ -401,7 +419,9 @@ export default function TransactionsPage() {
               </tbody>
             </table>
           </div>
+          {pager}
         </div>
+        </>
       )}
     </div>
   );

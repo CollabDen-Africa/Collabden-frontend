@@ -42,9 +42,9 @@ export default function SignAgreementOverlay({
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 md:p-6 animate-in fade-in duration-300">
-      <div className="fixed inset-0 bg-[#121A1F]/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 bg-foreground backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-white/10 border border-white/20 rounded-[40px] shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-300 flex flex-col overflow-hidden">
+      <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-card-glass-bg border border-white/20 rounded-[40px] shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-300 flex flex-col overflow-hidden">
 
         {/* Header */}
         <div className="flex items-center justify-between px-8 pt-8 pb-4 shrink-0">
@@ -123,7 +123,7 @@ export default function SignAgreementOverlay({
             </label>
 
             {/* Signature box */}
-            <div className="w-full bg-white/5 border border-white/20 rounded-[20px] px-6 py-5 flex flex-col gap-3">
+            <div className="w-full bg-card-glass-active border border-white/20 rounded-[20px] px-6 py-5 flex flex-col gap-3">
               <div className="flex items-center gap-2 mb-1">
                 <FiLock className="text-white/30" size={13} />
                 <span className="font-raleway text-[12px] text-white/40">

@@ -1,130 +1,166 @@
 "use client";
 import { useState } from "react";
-import { FiCheckCircle, FiClock, FiLock, FiAlertTriangle } from "react-icons/fi";
-import { useWorkspace } from "@/context/WorkspaceContext";
-import { useEscrow } from "@/hooks/escrow/useEscrow";
-import ConfirmationModal from "@/components/ui/ConfirmationModal";
+import { FiCheckCircle, FiClock, FiLock, FiAlertTriangle, FiLoader, FiPauseCircle, FiCalendar } from "react-icons/fi";
+import Button from "@/components/ui/Button";
+import DatePicker from "@/components/ui/DatePicker";
+import { useMoveMilestoneDueDate } from "@/hooks/escrow/useMoveMilestoneDueDate";
+import { getFriendlyMessage } from "@/lib/error-messages";
+import DeadlineBadge from "@/components/ui/DeadlineBadge";
+import { getDeadlineInfo } from "@/lib/deadline";
+import { formatMoney } from "@/lib/format-money";
 
 interface SessionMilestonesProps {
   currencySymbol?: string;
   milestones?: any[];
+  /** Escrow.status: before funding, nothing is "locked" yet */
+  escrowStatus?: string | null;
+  /** Only the owner can move a due date */
+  isOwner?: boolean;
+  projectId?: string;
 }
 
+// The backend only lets the owner move a date while the milestone is still open on a funded escrow
+const canMoveDate = (m: any, escrowStatus?: string | null) =>
+  ["FUNDED", "LOCKED"].includes(escrowStatus || "") && ["PENDING", "IN_PROGRESS"].includes(m.status);
 
-export default function SessionMilestones({ currencySymbol = "₦", milestones = [] }: SessionMilestonesProps) {
-  const { activeProject } = useWorkspace();
-    const projectId = activeProject?.id || "";
-  
-    // Dispute State
-    const { useRaiseMilestoneDispute } = useEscrow();
-    const disputeMutation = useRaiseMilestoneDispute();
-    const [disputedMilestoneId, setDisputedMilestoneId] = useState<string | null>(null);
-  const [disputeReason, setDisputeReason] = useState("");
-  
-  const formatAmount = (val: number) => `${currencySymbol}${val.toLocaleString()}`;
+const STATUS = {
+  released: { label: "Funds Released", colorClass: "text-primary-green", dot: "bg-primary-green", icon: FiCheckCircle, bgBadge: "bg-primary-green/10", borderBadge: "border-primary-green/20" },
+  review: { label: "Awaiting Sign-off", colorClass: "text-accent-yellow", dot: "bg-accent-yellow", icon: FiClock, bgBadge: "bg-accent-yellow/10", borderBadge: "border-accent-yellow/20" },
+  disputed: { label: "Disputed", colorClass: "text-accent-pink", dot: "bg-accent-pink", icon: FiAlertTriangle, bgBadge: "bg-accent-pink/10", borderBadge: "border-accent-pink/20" },
+  progress: { label: "In Progress", colorClass: "text-secondary-blue", dot: "bg-secondary-blue", icon: FiLoader, bgBadge: "bg-primary-blue/10", borderBadge: "border-primary-blue/20" },
+  approved: { label: "Approved", colorClass: "text-primary-green", dot: "bg-primary-green", icon: FiCheckCircle, bgBadge: "bg-primary-green/10", borderBadge: "border-primary-green/20" },
+  locked: { label: "Locked in Escrow", colorClass: "text-white/60", dot: "bg-white/60", icon: FiLock, bgBadge: "bg-white/5", borderBadge: "border-white/10" },
+  unfunded: { label: "Awaiting Funding", colorClass: "text-white/60", dot: "bg-white/40", icon: FiPauseCircle, bgBadge: "bg-white/5", borderBadge: "border-white/10" },
+};
 
-  const getStatusConfig = (status: string) => {
-      switch (status) {
-        case "PAYMENT_RELEASED":
-          return { label: "Funds Released", colorClass: "text-primary-green", bgClass: "bg-primary-green", icon: FiCheckCircle, bgBadge: "bg-primary-green/10", borderBadge: "border-primary-green/20" };
-        case "AWAITING_REVIEW":
-        case "SUBMITTED":
-          return { label: "Awaiting Sign-off", colorClass: "text-accent-yellow", bgClass: "bg-accent-yellow", icon: FiClock, bgBadge: "bg-accent-yellow/10", borderBadge: "border-accent-yellow/20" };
-        default:
-          return { label: "Locked in Escrow", colorClass: "text-white/60", bgClass: "bg-white/60", icon: FiLock, bgBadge: "bg-white/5", borderBadge: "border-white/10" };
+function getStatusConfig(status: string, escrowStatus?: string | null) {
+  switch (status) {
+    case "PAYMENT_RELEASED": return STATUS.released;
+    case "AWAITING_REVIEW":
+    case "SUBMITTED": return STATUS.review;
+    case "DISPUTED": return STATUS.disputed;
+    case "IN_PROGRESS": return STATUS.progress;
+    case "APPROVED": return STATUS.approved;
+    default:
+      // PENDING: money is only locked once the escrow itself is funded
+      return escrowStatus === "PENDING_FUNDING" || !escrowStatus ? STATUS.unfunded : STATUS.locked;
+  }
+}
+
+/**
+ * Read-only milestone cards. Approving and disputing happen in the Milestone Reviews panel above
+ * (one place, one dialog), so this list no longer carries its own dispute button.
+ */
+export default function SessionMilestones({ currencySymbol = "₦", milestones = [], escrowStatus, isOwner = false, projectId = "" }: SessionMilestonesProps) {
+  const moveMutation = useMoveMilestoneDueDate();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Date | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!milestones.length) return null;
+
+  const startEdit = (m: any) => {
+    setError(null);
+    setDraft(m.dueDate ? new Date(m.dueDate) : null);
+    setEditingId(m.id);
+  };
+  const cancelEdit = () => {
+    setEditingId(null);
+    setError(null);
+  };
+  const saveDate = (m: any) => {
+    if (!draft) return;
+    setError(null);
+    moveMutation.mutate(
+      { projectId, milestoneId: m.id, dueDate: draft.toISOString() },
+      {
+        onSuccess: () => setEditingId(null),
+        onError: (err) => setError(getFriendlyMessage(err, "escrow.moveDueDate")),
       }
-    };
-
-  const handleDisputeMilestone = async () => {
-      if (!disputedMilestoneId || !disputeReason.trim()) return;
-      await disputeMutation.mutateAsync({
-        projectId,
-        milestoneId: disputedMilestoneId,
-        reason: disputeReason,
-      });
-      setDisputedMilestoneId(null);
-      setDisputeReason("");
-    };
-  
-    if (!milestones.length) return null;
+    );
+  };
 
   return (
     <div className="w-full flex flex-col gap-4 mt-10">
       <div>
-        <h2 className="font-raleway font-semibold text-[20px] text-white">Session Milestones</h2>
-        <p className="font-raleway text-[16px] text-text-muted">Track production milestones and escrow release status.</p>
+        <h2 className="font-raleway font-semibold text-[18px] md:text-[20px] text-white">Session Milestones</h2>
+        <p className="font-raleway text-[14px] md:text-[16px] text-text-muted">Track production milestones and escrow release status.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5 w-full">
         {milestones.map((milestone) => {
-          const config = getStatusConfig(milestone.status);
+          const config = getStatusConfig(milestone.status, escrowStatus);
           const Icon = config.icon;
-          const formattedDate = milestone.dueDate ? new Date(milestone.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "TBD";
-
-          const isAwaitingSignoff = milestone.status === "AWAITING_REVIEW" || milestone.status === "SUBMITTED";
+          const released = milestone.status === "PAYMENT_RELEASED";
+          const formattedDate = milestone.dueDate
+            ? new Date(milestone.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+            : "TBD";
+          // A finished milestone is never "overdue"
+          const deadline = released ? null : getDeadlineInfo(milestone.dueDate);
+          const count = milestone.collaborators?.length ?? 0;
 
           return (
-            <div key={milestone.id} className="bg-black/15 border border-white/5 rounded-[30px] p-6 flex flex-col gap-5 backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${milestone.bgClass}`} />
-                <h4 className="font-raleway font-semibold text-[17px] text-white">{milestone.title}</h4>
+            <div key={milestone.id} className="bg-black/15 border border-white/5 rounded-[30px] p-5 md:p-6 flex flex-col gap-4 backdrop-blur-md min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className={`w-2 h-2 rounded-full shrink-0 ${config.dot}`} />
+                <h4 className="font-raleway font-semibold text-[16px] md:text-[17px] text-white break-words min-w-0">{milestone.title}</h4>
               </div>
 
-              <div className={`mt-auto w-max px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${config.bgBadge} ${config.borderBadge}`}>
+              <div className={`mt-auto w-max max-w-full px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${config.bgBadge} ${config.borderBadge}`}>
                 <Icon size={12} className={config.colorClass} />
-                <span className={`font-raleway font-medium text-[13px] ${config.colorClass}`}>
-                 {config.label}
-                </span>
-              </div>
-            
-              <div className="flex flex-col gap-2">
-                <span className="font-raleway font-bold text-[25px] text-white">{formatAmount(milestone.amount)}</span>
-                <span className="font-raleway text-[13px] text-white/60">Deadline: {formattedDate}</span>
+                <span className={`font-raleway font-medium text-[13px] ${config.colorClass}`}>{config.label}</span>
               </div>
 
-              {/* Dispute Button - Only shows when milestone is submitted/awaiting review */}
-              {isAwaitingSignoff && (
-                <button
-                  onClick={() =>
-                  setDisputedMilestoneId(milestone.id)}
-                  className="mt-2 w-full py-2.5 rounded-[14px] bg-accent-red/10 border border-accent-red/20 text-accent-red hover:bg-accent-red/20 transition-colors flex items-center justify-center gap-2"
-                >
-                  <FiAlertTriangle size={14} />
-                  <span className="font-raleway font-semibold text-[13px]">Dispute Milestone</span>
-                </button>
-              )}
+              <div className="flex flex-col gap-2">
+                <span className="font-raleway font-bold text-[22px] md:text-[25px] text-white break-all">
+                  {formatMoney(milestone.amount, currencySymbol)}
+                </span>
+                {count > 1 && (
+                  <span className="font-raleway text-[12px] text-white/60">each, × {count} collaborators</span>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-raleway text-[13px] text-white/60">Deadline: {formattedDate}</span>
+                  {deadline && <DeadlineBadge info={deadline} />}
+                </div>
+
+                {isOwner && projectId && canMoveDate(milestone, escrowStatus) && (
+                  editingId === milestone.id ? (
+                    <div className="flex flex-col gap-2 mt-1">
+                      <DatePicker selectedDate={draft} onSelect={setDraft} minDate={new Date()} dropdownMode="inline" />
+                      {error && <span className="font-raleway text-[12px] text-accent-pink">{error}</span>}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          onClick={cancelEdit}
+                          disabled={moveMutation.isPending}
+                          className="rounded-full border border-white/10 hover:bg-white/5 px-4 h-9"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          variant="primary"
+                          onClick={() => saveDate(milestone)}
+                          disabled={!draft || moveMutation.isPending}
+                          className="rounded-full px-4 h-9 disabled:opacity-50"
+                        >
+                          {moveMutation.isPending ? "Saving..." : "Save date"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => startEdit(milestone)}
+                      className="mt-1 w-max inline-flex items-center gap-1.5 font-raleway font-semibold text-[12px] text-primary-green hover:underline"
+                    >
+                      <FiCalendar size={12} /> Move due date
+                    </button>
+                  )
+                )}
+              </div>
             </div>
-          )
+          );
         })}
       </div>
-
-      {/* Confirmation Modal for Disputing a Milestone */}
-      <ConfirmationModal
-        isOpen={!!disputedMilestoneId}
-        onClose={() => {
-        setDisputedMilestoneId(null);
-        setDisputeReason("");
-        }}
-        onConfirm={handleDisputeMilestone}
-        isLoading={disputeMutation.isPending}
-        title="Dispute Milestone"
-        variant="danger"
-        confirmText="Open Dispute"
-        description={
-          <div className="flex flex-col gap-3 w-full text-left mt-2">
-            <span className="text-white/80 text-[14px]">
-              If you are unsatisfied with the submitted work, explain the issue below. This will freeze the funds until the dispute is resolved.
-            </span>
-            <textarea
-              value={disputeReason}
-              onChange={(e) => setDisputeReason(e.target.value)}
-              placeholder="Explain the issue..."
-              className="w-full h-24 bg-black/40 border border-white/10 rounded-xl p-3 text-[14px] text-white placeholder-white/30 outline-none focus:border-red-500/50 resize-none transition-colors"
-            />
-          </div>
-        }
-      />
-      
     </div>
   );
 }

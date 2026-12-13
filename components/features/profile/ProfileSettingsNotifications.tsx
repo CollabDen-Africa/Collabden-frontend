@@ -28,6 +28,9 @@ export default function ProfileSettingsNotifications() {
         onSuccess: () => {
           showToast("Notification settings updated successfully.", "success");
         },
+        onError: (err: any) => {
+          showToast(err?.response?.data?.error || "Failed to update notification settings.", "error");
+        },
       }
     );
   };
@@ -38,6 +41,9 @@ export default function ProfileSettingsNotifications() {
       {
         onSuccess: () => {
           showToast(`Email summary frequency set to ${frequency.toLowerCase()}.`, "success");
+        },
+        onError: (err: any) => {
+          showToast(err?.response?.data?.error || "Failed to update frequency.", "error");
         },
       }
     );
@@ -122,9 +128,9 @@ export default function ProfileSettingsNotifications() {
       </div>
 
       {/* Notification Frequency Card */}
-      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] p-8 flex flex-col backdrop-blur-md">
+      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] p-5 sm:p-8 flex flex-col backdrop-blur-md">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-[#9B59B6]/15 border border-[#9B59B6]/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-[#9B59B6]/15 border border-[#9B59B6]/20 flex items-center justify-center">
             <FiClock size={20} className="text-[#9B59B6]" />
           </div>
           <div className="flex flex-col">
@@ -133,13 +139,13 @@ export default function ProfileSettingsNotifications() {
           </div>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-3 sm:gap-4">
           {(["IMMEDIATE", "DAILY", "WEEKLY"] as const).map((freq) => (
             <button
               key={freq}
               onClick={() => handleFrequencyChange(freq)}
               disabled={updateSettingsMutation.isPending}
-              className={`px-6 py-3 rounded-full border transition-all text-[15px] font-medium disabled:opacity-60 ${
+              className={`px-5 sm:px-6 py-2.5 sm:py-3 rounded-full border transition-all text-[15px] font-medium disabled:opacity-60 ${
                 settings?.frequency === freq
                   ? "bg-primary-green border-primary-green text-white"
                   : "bg-white/5 border-white/10 text-white/50 hover:border-white/30"

@@ -172,25 +172,25 @@ export const useProfile = () => {
           meta: { errorContext: "profile.endorsementManage" },
         });
     
-      const useSetEndorsementVisibility = (userId: string) =>
-        useMutation({
-          mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => profileService.setEndorsementVisibility(id, hidden),
+    const useSetEndorsementVisibility = (userId: string) =>
+      useMutation({
+        mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => profileService.setEndorsementVisibility(id, hidden),
           onSuccess: () => refreshEndorsements(userId),
           meta: { errorContext: "profile.endorsementManage" },
-        });
+    });
     
-      // Portfolio links (external work), stored as plain URLs on the profile. 
-      const refreshOwnLinks = (userId: string) => {
-        queryClient.invalidateQueries({ queryKey: ["auth", "profile"] });
-        queryClient.invalidateQueries({ queryKey: ["profile", userId] });
-      };
+     // Portfolio links (external work), stored as plain URLs on the profile. 
+    const refreshOwnLinks = (userId: string) => {
+      queryClient.invalidateQueries({ queryKey: ["auth", "profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+    };
 
     const useAddPortfolioLink = (userId: string) =>
       useMutation({
         mutationFn: (data: Parameters<typeof profileService.addPortfolioLink>[0]) => profileService.addPortfolioLink(data),
         onSuccess: () => refreshOwnLinks(userId),
         meta: { errorContext: "profile.portfolioLink", toast: false },
-      });
+    });
   
     const useRemovePortfolioLink = (userId: string) =>
       useMutation({
@@ -198,6 +198,21 @@ export const useProfile = () => {
         onSuccess: () => refreshOwnLinks(userId),
         meta: { errorContext: "profile.portfolioLink" },
       });
+
+    // Social profile links (LinkedIn, Instagram, ...). The page shows its own errors, so no toast.
+    const useAddSocialLink = (userId: string) =>
+      useMutation({
+      mutationFn: (url: string) => profileService.addSocialLink(url),
+      onSuccess: () => refreshOwnLinks(userId),
+         meta: { errorContext: "profile.update", toast: false },
+    });
+   
+    const useRemoveSocialLink = (userId: string) =>
+      useMutation({
+      mutationFn: (url: string) => profileService.removeSocialLink(url),
+      onSuccess: () => refreshOwnLinks(userId),
+        meta: { errorContext: "profile.update", toast: false },
+    });
 
     // Title / image / site name of a link, read by our own server route. Cached for an hour; a link
       // that can't be previewed just shows its domain, so failures are silent (no toast, no retries).
@@ -226,6 +241,8 @@ export const useProfile = () => {
     useUpdatePortfolioEntry,
     useAddPortfolioLink,
     useRemovePortfolioLink,
+    useAddSocialLink,
+    useRemoveSocialLink,
     useSharedProjects,
     useEndorseSkill,
     useWriteTestimonial,

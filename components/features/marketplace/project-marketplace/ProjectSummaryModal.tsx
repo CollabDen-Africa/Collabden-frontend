@@ -5,6 +5,9 @@ import Image from "next/image";
 import { HiX, HiLightningBolt, HiShieldCheck, HiOutlineClock, HiOutlineUserGroup, HiOutlineCurrencyDollar } from "react-icons/hi";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import DeadlineBadge from "./ui-parts/DeadlineBadge";
+import { projectDeadlineInfo } from "@/lib/deadline";
 
 interface Project {
   id: string;
@@ -18,6 +21,8 @@ interface Project {
   applicants: number;
   authorName: string;
   authorInitials: string;
+  authorVerified?: boolean;
+  deadlineAt?: string | null;
   postedAt: string;
   isUrgent?: boolean;
   isEscrowProtected?: boolean;
@@ -35,6 +40,7 @@ interface ProjectSummaryModalProps {
 
 export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: ProjectSummaryModalProps) {
   if (!isOpen || !project) return null;
+  const deadlineInfo = projectDeadlineInfo(project);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a1a]/75 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200">
@@ -79,6 +85,7 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
               <div className="flex items-center gap-2.5 mt-2">
                 <Avatar name={project.authorName} className="w-7 h-7 bg-accent-blue text-xs font-bold" />
                 <span className="text-sm font-medium text-text-muted">{project.authorName}</span>
+                {project.authorVerified && <VerifiedBadge size={15} />}
                 <span className="text-xs text-white/30">• Posted {project.postedAt}</span>
               </div>
             </div>
@@ -138,6 +145,7 @@ export function ProjectSummaryModal({ isOpen, onClose, onApply, project }: Proje
                 <HiOutlineClock size={14} /> Deadline
               </span>
               <span className="text-sm font-bold text-white mt-1.5">{project.deadline}</span>
+              <DeadlineBadge info={deadlineInfo} className="mt-1.5 self-start" />
             </div>
 
             <div className="flex flex-col bg-card-glass-dark border border-white/10 p-4 rounded-xl">

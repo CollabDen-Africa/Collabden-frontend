@@ -150,9 +150,9 @@ export default function ProfileSettingsSecurity() {
       </div>
 
       {/* Security Score Card */}
-      <div className="w-full bg-white/10 border border-[#73BF44]/20 rounded-[35px] p-8.75 flex flex-row items-center gap-7.5 backdrop-blur-md">
+      <div className="w-full bg-white/10 border border-[#73BF44]/20 rounded-[35px] p-5 sm:p-8.75 flex flex-row items-center gap-4 sm:gap-7.5 backdrop-blur-md">
         {/* Score Ring */}
-        <div className="relative w-26.75 h-26.75 flex items-center justify-center shrink-0">
+        <div className="relative w-20 h-20 sm:w-26.75 sm:h-26.75 flex items-center justify-center shrink-0">
           <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 107 107">
             <circle cx="53.5" cy="53.5" r={radius} stroke="white" strokeOpacity="0.2" strokeWidth="6" fill="transparent" />
             <circle
@@ -160,20 +160,20 @@ export default function ProfileSettingsSecurity() {
               strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} className="transition-all duration-1000"
             />
           </svg>
-          <span className="absolute font-raleway font-normal text-[28px] text-white">
+          <span className="absolute font-raleway font-normal text-[20px] sm:text-[28px] text-white">
             {percentage}%
           </span>
         </div>
 
         {/* Score Info */}
-        <div className="flex flex-col flex-1">
-          <span className="font-raleway font-semibold text-[23.4px] text-white mb-1">
+        <div className="flex flex-col flex-1 min-w-0">
+          <span className="font-raleway font-semibold text-[19px] sm:text-[23.4px] text-white mb-1">
             Security Score
           </span>
-          <span className="font-inter font-normal text-[20.5px] text-text-muted mb-3">
+          <span className="font-inter font-normal text-[15px] sm:text-[20.5px] text-text-muted mb-3">
             {is2FAEnabled ? "Your account is well protected" : "Enable 2FA to secure your account"}
           </span>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span className={`font-raleway font-normal text-[17.6px] ${is2FAEnabled ? "text-primary-green" : "text-text-muted"}`}>2FA</span>
             <span className="font-raleway font-normal text-[17.6px] text-accent-soft-blue">Identity</span>
             <span className="font-raleway font-normal text-[17.6px] text-accent-soft-blue">Password</span>
@@ -183,7 +183,7 @@ export default function ProfileSettingsSecurity() {
 
       {/* Two-Factor Authentication Card */}
       <div className="w-full bg-white/10 border border-white/10 rounded-[35px] flex flex-col backdrop-blur-md overflow-hidden">
-        <div className="px-8.75 py-5.75 border-b-[1.6px] border-white/5 flex flex-col">
+        <div className="px-5 sm:px-8.75 py-5.75 border-b-[1.6px] border-white/5 flex flex-col">
           <span className="font-raleway font-medium text-[20.5px] text-white/90">
             Two-Factor Authentication
           </span>
@@ -192,9 +192,9 @@ export default function ProfileSettingsSecurity() {
           </span>
         </div>
 
-        <div className="p-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* SMS Option */}
-          <button className="flex items-start gap-4.5 p-6 border-[1.6px] border-white/20 rounded-[23.4px] text-left hover:bg-white/5 transition-colors opacity-55">
+          <button className="flex items-start gap-4.5 p-4 sm:p-6 border-[1.6px] border-white/20 rounded-[23.4px] text-left hover:bg-white/5 transition-colors opacity-55">
             <FiSmartphone size={24} className="text-white shrink-0 mt-1" />
             <div className="flex flex-col">
               <span className="font-inter font-medium text-[20.5px] text-white">SMS Code Verification</span>
@@ -208,7 +208,7 @@ export default function ProfileSettingsSecurity() {
           <button
             onClick={is2FAEnabled ? undefined : handleStart2FASetup}
             disabled={is2FAEnabled || setup2FAMutation.isPending}
-            className={`flex items-start gap-4.5 p-6 border-[1.6px] rounded-[23.4px] text-left relative overflow-hidden group transition-all ${
+            className={`flex items-start gap-4.5 p-4 sm:p-6 border-[1.6px] rounded-[23.4px] text-left relative overflow-hidden group transition-all ${
               is2FAEnabled ? "bg-primary-green border-border-muted/35" : "border-white/20 hover:bg-white/5"
             }`}
           >
@@ -283,13 +283,13 @@ export default function ProfileSettingsSecurity() {
       )}
 
       {/* Password Card */}
-      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] px-7.25 py-7.25 flex flex-col gap-6 backdrop-blur-md">
-        <div className="flex flex-row items-center gap-6 w-full">
-          <div className="w-[58.6px] h-[58.6px] bg-[#1E2E3A] border-2 border-border-muted/25 rounded-[23.4px] flex items-center justify-center shrink-0">
+      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] px-5 py-5 sm:px-7.25 sm:py-7.25 flex flex-col gap-6 backdrop-blur-md">
+        <div className="flex flex-row items-center gap-3 sm:gap-6 w-full">
+          <div className="w-12 h-12 sm:w-[58.6px] sm:h-[58.6px] bg-[#1E2E3A] border-2 border-border-muted/25 rounded-[23.4px] flex items-center justify-center shrink-0">
             <FiLock size={24} className="text-accent-soft-blue/60" />
           </div>
 
-          <div className="flex flex-col flex-1">
+          <div className="flex flex-col flex-1 min-w-0">
             <span className="font-raleway font-medium text-[20.5px] text-white/90">Password</span>
             <span className="font-raleway font-normal text-[17.6px] text-accent-soft-blue/70">
               Manage your password and credentials
@@ -352,9 +352,9 @@ export default function ProfileSettingsSecurity() {
       </div>
 
       {/* Backup Email Card */}
-      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] px-7.25 py-7.25 flex flex-col gap-6 backdrop-blur-md">
-        <div className="flex flex-row items-center gap-6 w-full">
-          <div className="w-[58.6px] h-[58.6px] bg-[#1E2E3A] border-2 border-border-muted/25 rounded-[23.4px] flex items-center justify-center shrink-0">
+      <div className="w-full bg-white/10 border border-white/10 rounded-[35px] px-5 py-5 sm:px-7.25 sm:py-7.25 flex flex-col gap-6 backdrop-blur-md">
+        <div className="flex flex-row items-center gap-3 sm:gap-6 w-full">
+          <div className="w-12 h-12 sm:w-[58.6px] sm:h-[58.6px] bg-[#1E2E3A] border-2 border-border-muted/25 rounded-[23.4px] flex items-center justify-center shrink-0">
             <FiMail size={24} className="text-accent-soft-blue/60" />
           </div>
 

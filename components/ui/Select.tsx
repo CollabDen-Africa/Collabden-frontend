@@ -16,6 +16,8 @@ interface SelectProps {
   variant?: "glass" | "light";
   disabled?: boolean;
   containerClassName?: string;
+  /** Extra classes for the open list, e.g. a solid background inside a blurred modal. */
+  dropdownClassName?: string;
 }
 
 export default function Select({
@@ -28,6 +30,7 @@ export default function Select({
   variant = "glass",
   disabled = false,
   containerClassName = "",
+  dropdownClassName = "",
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -112,7 +115,7 @@ export default function Select({
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           {/* Dropdown Container */}
           <div
-            className={`absolute top-[calc(100%+8px)] left-0 w-full rounded-[20px] p-2 z-999 max-h-62.5 overflow-y-auto custom-scrollbar animate-in fade-in duration-200 ${dropdownBgVariants[variant]}`}
+            className={`absolute top-[calc(100%+8px)] left-0 w-full rounded-[20px] p-2 z-999 max-h-62.5 overflow-y-auto custom-scrollbar animate-in fade-in duration-200 ${dropdownBgVariants[variant]} ${dropdownClassName}`}
           >
             <div className="flex flex-col gap-1">
               {normalizedOptions.map((opt) => {

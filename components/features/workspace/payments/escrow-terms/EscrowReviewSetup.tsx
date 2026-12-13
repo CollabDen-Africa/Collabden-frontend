@@ -9,7 +9,8 @@ import {
   FiShield,
   FiDollarSign,
   FiCalendar,
-  FiMic
+  FiMic,
+  FiAlertCircle
 } from "react-icons/fi";
 import Button from "@/components/ui/Button";
 import Avatar from "@/components/ui/Avatar";
@@ -19,13 +20,17 @@ import { useEscrow } from "@/hooks/escrow/useEscrow";
 import { usePayment } from "@/hooks/payment/usePayment";
 import { useAgreements } from "@/hooks/projects/useAgreements";
 import VerificationModal from "@/components/features/profile/VerificationModal";
+import { getFriendlyMessage } from "@/lib/error-messages";
+import { formatMoney, toNum } from "@/lib/format-money";
+import { usePublicConfig } from "@/hooks/config/usePublicConfig";
 
 
-const DEFAULT_RULES = [
-  "All collaborators must approve before activation",
-  "72-hour window to raise disputes after milestone submission",
-  "Funds remain locked until all approval conditions are met",
-  "Auto-release triggered 14 days after approval if no disputes"
+// Rules shown to the owner, built from what the backend really does
+const buildRules = (reviewDays: number) => [
+  "Every collaborator must approve their allocation before escrow can be funded",
+  "Funds stay locked in escrow until each milestone is approved",
+  `After work is submitted you have ${reviewDays} day${reviewDays === 1 ? "" : "s"} to review it; with no response or dispute, payment is released automatically`,
+  "A dispute freezes that payment until an admin reviews it",
 ];
 
 const BG_COLORS = ["bg-primary-green", "bg-primary-blue", "bg-accent-pink", "bg-accent-yellow"];
@@ -40,13 +45,13 @@ export default function EscrowReviewSetup({
   onBack, 
   onContinueToApprovals,
   terms = {},
-  milestones = {},
-  collaborators: _collaborators = {},
+  milestones = [],
   allocations = [],
-  approvalRules = DEFAULT_RULES
 }: any) {
 
   const { activeProject } = useWorkspace();
+    const { config } = usePublicConfig();
+    const minEscrowAmount = config.escrow.minAmount;
     const projectId = activeProject?.id || "";
 
     const { user, refreshUser } = useAuth();
@@ -71,33 +76,49 @@ export default function EscrowReviewSetup({
 
   const { useProjectAgreements } = useAgreements(projectId);
   const { data: apiAgreements = [] } = useProjectAgreements();
-  const latestAgreementId = apiAgreements[0]?.id || "";
-  
-    const totalBudget = activeProject?.budget || 0;
-    const collaboratorsCount = activeProject?.collaborators?.length || 0;
-    
+  // The backend only accepts an escrow built on a SIGNED agreement
+  const signedAgreement = (apiAgreements as any[]).find((a) => a.status === "SIGNED");
+  const latestAgreementId = signedAgreement?.id || "";
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+    const totalBudget = toNum(activeProject?.budget);
+    // Only people being paid, not the owner or anyone with no milestone
+    const collaboratorsCount = allocations.length;
+
     // Computed totals 
-    const totalMilestonesAmount = milestones.reduce((sum: number, m: any) => sum + (Number(m.amount) || 0), 0);
-  
-    // Estimate completion based on the furthest milestone date (if available)
-    const estCompletion = milestones.length > 0 && milestones[milestones.length - 1]?.dueDate 
-      ? new Date(milestones[milestones.length - 1].dueDate).toLocaleDateString("en-US", { month: "short", year: "numeric" }) 
+    const totalMilestonesAmount = milestones.reduce((sum: number, m: any) => sum + toNum(m.amount), 0);
+    const reviewDays = parseInt(terms.reviewPeriodDays) || 7;
+    const approvalRules = buildRules(reviewDays);
+
+    // Estimate completion from the LATEST milestone date, whatever the order
+    const dueTimes = milestones.map((m: any) => (m.dueDate ? new Date(m.dueDate).getTime() : NaN)).filter((t: number) => !Number.isNaN(t));
+    const estCompletion = dueTimes.length
+      ? new Date(Math.max(...dueTimes)).toLocaleDateString("en-US", { month: "short", year: "numeric" })
       : "TBD";
   
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
 
   const runConfigureEscrow = async () => {
+    setSubmitError(null);
     if (!latestAgreementId) {
-      console.error("No agreement found for this project.");
-      return; 
+      setSubmitError("Escrow can only be set up once the project agreement is signed. Sign the agreement in the Agreements tab, then come back.");
+      return;
+    }
+    if (totalMilestonesAmount < minEscrowAmount) {
+      setSubmitError(`Escrow needs a total of at least ${formatMoney(minEscrowAmount, currencySymbol)}. Your milestones add up to ${formatMoney(totalMilestonesAmount, currencySymbol)}. Go back and raise the amounts (and the project budget if it is lower).`);
+      return;
     }
     try {
       const payload = {
           totalAmount: Number(totalMilestonesAmount),
           agreementId: latestAgreementId,
-          fundingMethod: terms.fundingMethod || "Funding Per Milestone",
           reviewPeriodDays: parseInt(terms.reviewPeriodDays) || 7,
-          fundingDeadline: terms.fundingDeadline ? new Date(terms.fundingDeadline).toISOString() : undefined,
+          // omitted = keep the current deadline, null = remove it (only meaningful when editing)
+          fundingDeadline: terms.fundingDeadline
+            ? new Date(terms.fundingDeadline).toISOString()
+            : isEditing && terms.fundingDeadline === null
+              ? null
+              : undefined,
           milestones: milestones.map((m: any) => ({
             title: m.name,
             description: m.description || m.condition || undefined,
@@ -114,7 +135,7 @@ export default function EscrowReviewSetup({
      
       onContinueToApprovals?.();
     } catch (error) {
-      console.error("Submission failed", error);
+      setSubmitError(getFriendlyMessage(error, "payments.escrowSave"));
     }
   };
 
@@ -169,7 +190,7 @@ export default function EscrowReviewSetup({
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="font-raleway font-normal text-[12px] text-text-muted/90">Total Budget</span>
-              <span className="font-raleway font-bold text-[16px] text-white">{formatCurrency(totalBudget)}</span>
+              <span className="font-raleway font-bold text-[16px] text-white break-all">{formatCurrency(totalBudget)}</span>
             </div>
           </div>
 
@@ -179,7 +200,7 @@ export default function EscrowReviewSetup({
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="font-raleway font-normal text-[12px] text-text-muted">Collaborators</span>
-              <span className="font-raleway font-bold text-[16px] text-white">{collaboratorsCount} artists</span>
+              <span className="font-raleway font-bold text-[16px] text-white">{collaboratorsCount} {collaboratorsCount === 1 ? "artist" : "artists"}</span>
             </div>
           </div>
 
@@ -219,17 +240,13 @@ export default function EscrowReviewSetup({
             
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center pb-2.5 border-b border-white/5">
-                <span className="font-raleway font-normal text-[12px] text-text-muted">Funding Method</span>
-                <span className="font-raleway font-semibold text-[12px] text-white">{terms.fundingMethod || "N/A"}</span>
-              </div>
-              <div className="flex justify-between items-center pb-2.5 border-b border-white/5">
                 <span className="font-raleway font-normal text-[12px] text-text-muted">Funding Deadline</span>
-              <span className="font-raleway font-semibold text-[12px] text-white">{terms.fundingDeadline ? new Date(terms.fundingDeadline).toLocaleDateString() : "TBD"}
+              <span className="font-raleway font-semibold text-[12px] text-white">{terms.fundingDeadline ? new Date(terms.fundingDeadline).toLocaleDateString() : "Not set"}
               </span>
               </div>
               <div className="flex justify-between items-center pb-2.5 border-b border-white/5">
                 <span className="font-raleway font-normal text-[12px] text-text-muted">Auto-Release Period</span>
-                <span className="font-raleway font-semibold text-[12px] text-white">{terms.reviewPeriodDays || "7"}</span>
+                <span className="font-raleway font-semibold text-[12px] text-white">{reviewDays} day{reviewDays === 1 ? "" : "s"}</span>
               </div>
               <div className="flex justify-between items-center pt-1.5">
                 <span className="font-raleway font-normal text-[12px] text-text-muted">Currency</span>
@@ -316,7 +333,7 @@ export default function EscrowReviewSetup({
               </div>
               
               <ul className="flex flex-col gap-3">
-                {approvalRules.map((rule, idx) => (
+                {approvalRules.map((rule: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <div className="w-3.5 h-3.5 shrink-0 border border-white/30 rounded-full flex items-center justify-center mt-0.75">
                       <FiCheck className="text-text-muted/70" size={8} />
@@ -338,6 +355,29 @@ export default function EscrowReviewSetup({
 
         </div>
 
+        {!latestAgreementId && (
+          <div className="mt-6 w-full bg-accent-yellow/10 border border-accent-yellow/30 rounded-[20px] p-4 flex items-start gap-3">
+            <FiAlertCircle className="text-accent-yellow shrink-0 mt-0.5" size={18} />
+            <span className="font-raleway font-medium text-[13px] text-white/80">
+              The project agreement isn&apos;t signed yet. Escrow can only be created from a signed agreement, so sign it in the Agreements tab first.
+            </span>
+          </div>
+        )}
+        {totalBudget > 0 && Math.abs(totalMilestonesAmount - totalBudget) > 0.009 && (
+          <div className="mt-6 w-full bg-primary-blue/10 border border-primary-blue/20 rounded-[20px] p-4 flex items-start gap-3">
+            <FiAlertCircle className="text-secondary-blue shrink-0 mt-0.5" size={18} />
+            <span className="font-raleway font-medium text-[13px] text-white/80">
+              Escrow will hold {formatCurrency(totalMilestonesAmount)}, the total of your milestones, which is different from the project budget of {formatCurrency(totalBudget)}.
+            </span>
+          </div>
+        )}
+        {submitError && (
+          <div className="mt-6 w-full bg-red-500/10 border border-red-500/30 rounded-[20px] p-4 flex items-start gap-3">
+            <FiAlertCircle className="text-red-400 shrink-0 mt-0.5" size={18} />
+            <span className="font-raleway font-medium text-[13px] text-red-200">{submitError}</span>
+          </div>
+        )}
+
         {/* Footer Actions */}
         <div className="flex flex-col sm:flex-row gap-5 sm:gap-0 items-center justify-between mt-12 pt-6 border-t border-white/5">
           
@@ -352,19 +392,18 @@ export default function EscrowReviewSetup({
           </Button>
 
           {/* Setup Progress Indicators */}
-          <div className="hidden sm:flex items-center gap-[6px]">
+          <div className="hidden sm:flex items-center gap-1.5">
             <div className="w-1.75 h-1.75 bg-primary-green rounded-full" />
             <div className="w-1.75 h-1.75 bg-primary-green rounded-full" />
             <div className="w-1.75 h-1.75 bg-primary-green rounded-full" />
             <div className="w-6.75 h-1.75 bg-primary-green rounded-full" />
-            <div className="w-1.75 h-1.75 bg-white/10 rounded-full" />
             <div className="w-1.75 h-1.75 bg-white/10 rounded-full" />
           </div>
 
           <Button 
             variant="primary"
             onClick={handleSubmitReview}
-            disabled={activeMutation.isPending}
+            disabled={activeMutation.isPending || !latestAgreementId}
             className="rounded-full shadow-btn-primary disabled:opacity-50"
             icon={FiArrowRight}
             iconPosition="right"

@@ -5,7 +5,10 @@ import {
   FaCheck,
   FaUserPlus,
   FaMessage,
-  FaBell
+  FaBell,
+  FaCalendarDays,
+  FaClock,
+  FaTriangleExclamation,
 } from 'react-icons/fa6';
 import type { NotificationType } from '@/types/api.types';
 import { resolveNotificationRoute } from '@/lib/notification-routes';
@@ -29,8 +32,14 @@ const TYPE_ICONS: Record<NotificationType, React.ElementType> = {
   'PROJECT_CREATED': FaCheck,
   'TASK_ASSIGNED': FaHandshake,
   'SYSTEM': FaBell,
+  'PROJECT_DEADLINE_CHANGED': FaCalendarDays,
+  'MILESTONE_DUE_DATE_CHANGED': FaCalendarDays,
+  'ESCROW_FUNDING_DEADLINE_APPROACHING': FaClock,
+  'ESCROW_FUNDING_DEADLINE_PASSED': FaTriangleExclamation,
 };
 
+// Types that deserve a warning colour while unread
+const WARNING_TYPES = new Set(['ESCROW_FUNDING_DEADLINE_PASSED']);
 
 // Format ISO timestamp to relative time (e.g. "2 hours ago")
 const formatRelativeTime = (isoDate: string): string => {
@@ -53,6 +62,7 @@ export default function NotificationItem({
 }: NotificationItemProps) {
   const router = useRouter();
   const IconComponent = TYPE_ICONS[type] || FaBell;
+  const isWarning = WARNING_TYPES.has(type);
 
   const handleClick = () => {
     if (!isRead && onMarkRead) {
@@ -72,8 +82,8 @@ export default function NotificationItem({
     >
       
       {/* Activity Icon Badge */}
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isRead ? 'bg-black/50' : 'bg-primary-green/20'}`}>
-        <IconComponent className={`w-3 h-3 ${isRead ? 'text-foreground' : 'text-primary-green'}`} />
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isRead ? 'bg-black/50' : isWarning ? 'bg-accent-yellow' : 'bg-primary-green/20'}`}>
+        <IconComponent className={`w-3 h-3 ${isRead ? 'text-foreground' : isWarning ? 'text-accent-yellow'  : 'text-primary-green'}`} />
       </div>
       
       {/* Notification Content */}

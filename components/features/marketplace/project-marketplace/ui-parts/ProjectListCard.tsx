@@ -14,7 +14,7 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
     >
       
       {/* Thumbnail */}
-      <div className="relative w-27.5 sm:w-48 md:w-70 shrink-0 bg-black/15">
+      <div className="relative w-24 min-[420px]:w-27.5 sm:w-48 md:w-70 shrink-0 bg-black/15">
         {project.coverImageUrl && (
                   <Image 
                     src={project.coverImageUrl} 
@@ -58,18 +58,18 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
         </div>
 
         {/* Author Info */}
-        <div className="flex justify-between items-center mt-1 sm:mt-2">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex justify-between items-center gap-2 mt-1 sm:mt-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <Avatar
               name={project.authorName}
               className="w-5 h-5 sm:w-6 sm:h-6 bg-accent-blue text-[8px] sm:text-[9px] font-bold" 
             />
-            <span className="text-[11px] sm:text-[12px] font-medium text-text-muted truncate max-w-25 sm:max-w-none">{project.authorName}</span>
+            <span className="text-[11px] sm:text-[12px] font-medium text-text-muted truncate min-w-0 sm:max-w-none">{project.authorName}</span>
             {project.authorVerified && (
               <FiCheckCircle className="text-primary-green shrink-0" size={12} />
             )}
           </div>
-          <span className="text-[9px] sm:text-[10px] font-medium text-white/30 whitespace-nowrap">{project.postedAt}</span>
+          <span className="text-[9px] sm:text-[10px] font-medium text-white/30 whitespace-nowrap shrink-0">{project.postedAt}</span>
         </div>
 
         {/* Description (Hidden on mobile to save space, visible on tablets/desktops) */}
@@ -106,13 +106,13 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
           </div>
 
           {/* Mobile Footer Actions (Compact layout for small screens) */}
-          <div className="flex justify-between items-center sm:mt-4">
-            <div className="flex flex-col">
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:mt-4">
+            <div className="flex flex-col min-w-0">
               <span className="hidden sm:block text-[10px] font-medium text-white/30">Compensation</span>
-              <span className="text-[12px] sm:text-[14px] font-bold text-white">{project.compensation}</span>
+              <span className="text-[12px] sm:text-[14px] font-bold text-white truncate">{project.compensation}</span>
             </div>
             
-            <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 md:gap-3">
               <div className="hidden min-[360px]:block bg-primary-blue/20 text-secondary-blue border border-glass-border text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-1 rounded-md font-medium">
                 {project.openRolesCount} open
               </div>
@@ -121,21 +121,21 @@ export const ProjectListCard = ({ project, onApply, onView }: { project: any, on
                   onClick={(e) => { e.stopPropagation(); onView?.(); }}
                   size="sm"
                   variant="secondary"
-                  className="bg-white/10 hover:bg-white/20 text-white text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 transition-colors border border-white/20">
+                  className="bg-white/10 hover:bg-white/20 text-white text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 transition-colors border border-white/20 shrink-0">
                   View
                 </Button>
               ) : project.hasPendingApplication ? (
                 <Button
                   size="sm"
                   disabled
-                  className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 cursor-default opacity-100">
+                  className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 cursor-default opacity-100 shrink-0">
                   Applied
                 </Button>
               ) : (
                 <Button
                   onClick={(e) => { e.stopPropagation(); onApply(); }}
                   size="sm"
-                  className="bg-primary-green hover:bg-primary-green/90 text-white text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 transition-colors">
+                  className="bg-primary-green hover:bg-primary-green/90 text-white text-[10px] sm:text-xs font-bold rounded-full px-4 sm:px-6 py-1.5 transition-colors shrink-0">
                   Apply
                 </Button>
               )}

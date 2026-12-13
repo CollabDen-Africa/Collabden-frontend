@@ -4,10 +4,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
-import { HiHeart, HiBadgeCheck } from "react-icons/hi";
+import { HiHeart } from "react-icons/hi";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useConnections } from "@/hooks/connections/useConnections";
-import { getErrorMessage } from "@/lib/error-handler";
+import { getFriendlyError } from "@/lib/error-messages";
 import { useAuth } from "@/context/AuthContext";
+
+const MAX_GENRES = 5; 
 
 interface CollaboratorCardProps {
   userId: string;
@@ -18,9 +21,10 @@ interface CollaboratorCardProps {
   image?: string;
   openToCollaborate?: boolean;
   isVerified?: boolean;
+  stats?: string[];
 }
 
-export default function CollaboratorCard({ userId, name, role, bio, genres, image, openToCollaborate, isVerified = false }: CollaboratorCardProps) {
+export default function CollaboratorCard({ userId, name, role, bio, genres, image, openToCollaborate, isVerified = false, stats = [] }: CollaboratorCardProps) {
   const [isRequested, setIsRequested] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" | "info" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,14 +96,9 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
           showToast("Connection invitation sent successfully.", "success");
         },
         onError: (error) => {
-          const message = getErrorMessage(error);
-          const isDuplicateRequest = /already|exists|duplicate|pending/i.test(message);
-          showToast(
-            isDuplicateRequest
-              ? "Connection invitation already sent."
-              : `Unable to send invitation. ${message}`,
-            isDuplicateRequest ? "info" : "error",
-          );
+          const { message, kind } = getFriendlyError(error, "connections.send");
+          const isDuplicateRequest = kind === "alreadyExists";
+          showToast(isDuplicateRequest ? "Connection invitation already sent." : message, isDuplicateRequest ? "info" : "error");
         },
       },
     );
@@ -129,7 +128,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
             <h3 className="font-sans font-extrabold text-[17px] sm:text-[18.8px] leading-tight text-white tracking-tight text-center">
               {name}
             </h3>
-            {isVerified && <HiBadgeCheck className="text-primary-green shrink-0" />}
+            {isVerified && <VerifiedBadge />}
           </div>
           <span className="font-sans font-light text-[11px] sm:text-[11.3px] leading-tight text-foreground/80 text-center mt-1.5">
             {role}
@@ -143,11 +142,19 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
 
         {/* Genres */}
         <div className="flex flex-wrap items-center justify-center gap-[7.5px] w-full mt-3.75">
-          {genres.map((genre, idx) => (
-            <span key={idx} className="flex items-center justify-center px-2.25 py-[4.5px] bg-black/20 rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-foreground/70">
+          {genres.slice(0, MAX_GENRES).map((genre, idx) => (
+            <span key={idx} className="flex items-center justify-center px-2.25 py-[4.5px] bg-card-glass-dark rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-foreground/70">
               {genre}
             </span>
           ))}
+          {genres.length > MAX_GENRES && (
+            <span
+              title={genres.slice(MAX_GENRES).join(", ")}
+              className="flex items-center justify-center px-2.25 py-[4.5px] bg-card-glass-dark rounded-full font-sans font-medium text-[9px] sm:text-[9.4px] leading-none text-foreground/70"
+            >
+              +{genres.length - MAX_GENRES}
+            </span>
+          )}
         </div>
       </div>
 
@@ -163,7 +170,16 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
           </div>
 
           {/* Stats Row */}
-          <div className="w-full px-5.5 mt-4 mb-9.5 text-center text-[11px] text-text-muted-theme">Marketplace profile</div>
+          <div className="w-full px-5.5 mt-4 mb-9.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center text-[11px] text-text-muted-theme">
+            {stats.length === 0
+              ? "Marketplace profile"
+              : stats.map((stat, i) => (
+                  <React.Fragment key={stat}>
+                    {i > 0 && <span className="text-white/20">•</span>}
+                    <span>{stat}</span>
+                  </React.Fragment>
+                ))}
+          </div>
 
           {/* Action Buttons Row */}
           <div className="w-full flex items-center justify-center gap-2.75 z-20 px-4">
@@ -197,7 +213,7 @@ export default function CollaboratorCard({ userId, name, role, bio, genres, imag
         <div
           role="status"
           aria-live="polite"
-          className={`fixed right-5 top-5 z-[100] max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md ${
+          className={`fixed right-5 top-5 z-100 max-w-sm rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md ${
             toast.tone === "success"
               ? "border-primary-green/60 bg-primary-green/20 text-white"
               : toast.tone === "error"

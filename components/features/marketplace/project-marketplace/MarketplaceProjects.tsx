@@ -1,12 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ProjectHeader } from './ui-parts/ProjectHeader';
 import MarketplaceBrowsingSection from './MarketplaceBrowsingSection';
 import { FeaturedCarousel } from './ui-parts/FeaturedProjectCarousel';
 import { GenreFilters } from './ui-parts/GenreFilters';
 import { useProjects } from '@/hooks/projects/useProjects';
 import { useAuth } from '@/context/AuthContext';
+import { useCollaborator } from '@/hooks/collaborator/useCollaborator';
+import {
+  EMPTY_PROJECT_FILTERS,
+  hasActiveFilters,
+  projectFilterParams,
+  type ProjectFilters,
+} from '@/lib/marketplace-project-filters';
 
 const formatDate = (value?: string | null) =>
   value
@@ -19,15 +27,21 @@ const sortParamsMap: Record<string, { sortBy?: string; sortOrder?: 'asc' | 'desc
   'Most Relevant': {},
   'Newest': { sortBy: 'createdAt', sortOrder: 'desc' },
   'Highest Budget': { sortBy: 'budget', sortOrder: 'desc' },
+  'Deadline Soonest': { sortBy: 'endDate', sortOrder: 'asc' },
 };
 
 export default function MarketplaceProjects() {
   const { user } = useAuth();
-  const { useMarketplaceProjects, useMyApplications } = useProjects();
+  const { useMarketplaceProjects, useMyApplications, useProjectDetail } = useProjects();
+  const urlProjectId = useSearchParams().get('projectId');
+  const [requestedProject, setRequestedProject] = useState<any | null>(null);
+  const sharedHandledRef = useRef(false);
 
   // --- Filter state (owned here, passed to backend query) ---
   const [selectedGenre, setSelectedGenre] = useState<string>('All Genres');
-  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [filters, setFilters] = useState<ProjectFilters>(EMPTY_PROJECT_FILTERS);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState<number>(1);
   const [sortBy, setSortBy] = useState<string>('Most Relevant');
 
@@ -36,13 +50,25 @@ export default function MarketplaceProjects() {
     setPage(1);
   };
 
-  const handleRoleToggle = (role: string) => {
-    setSelectedRoles((prev) => {
-      const next = prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role];
-      setPage(1);
-      return next;
-    });
+  const handleToggleFilter = (key: keyof ProjectFilters, option: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      [key]: prev[key].includes(option) ? prev[key].filter((o) => o !== option) : [...prev[key], option],
+    }));
+    setPage(1);
   };
+
+  // Wait for a pause in typing before searching
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setSearch((prev) => {
+        const next = searchInput.trim();
+        if (next !== prev) setPage(1);
+        return next;
+      });
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [searchInput]);
 
   const handleSortChange = (sort: string) => {
     setSortBy(sort);
@@ -53,17 +79,19 @@ export default function MarketplaceProjects() {
 
   const handleClearFilters = () => {
     setSelectedGenre('All Genres');
-    setSelectedRoles([]);
+    setFilters(EMPTY_PROJECT_FILTERS);
+    setSearchInput('');
+    setSearch('');
     setSortBy('Most Relevant');
     setPage(1);
   };
 
   // --- Backend query ---
+  // Search, genre, role, compensation, deadline, sorting and paging are all done by the backend.
   const queryFilters = {
     genre: selectedGenre !== 'All Genres' ? selectedGenre : undefined,
-    // Backend takes a single role — if multiple are selected we send the first;
-    // the browsing section still visually reflects all selected roles.
-    role: selectedRoles.length > 0 ? selectedRoles[0] : undefined,
+    search: search || undefined,
+    ...projectFilterParams(filters),
     page,
     limit: ITEMS_PER_PAGE,
     ...sortParamsMap[sortBy],
@@ -71,8 +99,9 @@ export default function MarketplaceProjects() {
 
   const { data, isLoading, isError } = useMarketplaceProjects(queryFilters);
   const { data: myApplications = [] } = useMyApplications();
+  const { data: apiGenres } = useCollaborator().useMarketplaceGenres();
 
-  const projects = useMemo(() => (data?.projects || []).map((project) => {
+  const toCard = (project: any) => {
     const isCollaborator = Boolean(
       user?.id &&
       ((project as any).collaborators || []).some(
@@ -106,17 +135,18 @@ export default function MarketplaceProjects() {
           ? `${formatDate(project.startDate)} – ${formatDate(project.endDate)}`
           : 'Not specified',
       deadline: formatDate(project.endDate),
+      deadlineAt: project.endDate ?? null,
+      startAt: project.startDate ?? null,
+      budgetAmount: project.budget !== null && project.budget !== undefined ? Number(project.budget) : null,
       applicants: project._count?.applications || 0,
       authorName:
         project.owner?.displayName ||
         project.owner?.legalName ||
-        project.owner?.email?.split('@')[0] ||
         'Project owner',
       authorVerified: Boolean((project.owner as any)?.identityVerified),
       authorInitials: (
         project.owner?.displayName ||
         project.owner?.legalName ||
-        project.owner?.email ||
         'PO'
       ).slice(0, 2).toUpperCase(),
       postedAt: formatDate(project.createdAt),
@@ -128,16 +158,34 @@ export default function MarketplaceProjects() {
       isOwner,
       hasPendingApplication,
     };
-  }), [data, myApplications, user]);
+  };
 
+  const allCards = useMemo(() => (data?.projects || []).map(toCard), [data, myApplications, user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const projects = allCards;
   const meta = data?.meta ?? { total: 0, page: 1, limit: ITEMS_PER_PAGE, totalPages: 1 };
+  const showFeatured = !search && !hasActiveFilters(filters);
+
+
+  // Shared link (?projectId=): use the project from this page if it is there, otherwise fetch it,
+  // so the summary opens even when the project is not on the current page of results.
+  const inPage = urlProjectId ? projects.find((p) => p.id === urlProjectId) : undefined;
+  const { data: sharedDetail } = useProjectDetail(urlProjectId && !inPage ? urlProjectId : '');
+  useEffect(() => {
+    if (!urlProjectId || sharedHandledRef.current) return;
+    const card = inPage ?? (sharedDetail && (sharedDetail as any).id === urlProjectId ? toCard(sharedDetail) : null);
+    if (card) {
+      sharedHandledRef.current = true;
+      setRequestedProject(card);
+    }
+  }, [urlProjectId, inPage, sharedDetail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="w-full flex flex-col h-full animate-in fade-in duration-500">
 
       <header className="mb-8 flex flex-col justify-between gap-4">
         <div className="flex w-full my-2.5">
-          <ProjectHeader />
+          <ProjectHeader value={searchInput} onChange={setSearchInput} />
         </div>
         <div>
           <h1 className="text-4xl font-bold text-white mb-2">Project Marketplace</h1>
@@ -147,30 +195,41 @@ export default function MarketplaceProjects() {
         </div>
       </header>
 
-      <section className="w-full">
-        <FeaturedCarousel featuredProjects={projects.slice(0, 5)} />
-      </section>
+      {showFeatured && (
+        <section className="w-full">
+          <FeaturedCarousel featuredProjects={projects.slice(0, 5)} onView={(p) => setRequestedProject(p)} />
+        </section>
+      )}
 
       <section className="w-full mb-8">
-        <GenreFilters selectedGenre={selectedGenre} onSelect={handleGenreSelect} />
+        <GenreFilters selectedGenre={selectedGenre} onSelect={handleGenreSelect} genres={apiGenres} />
       </section>
 
       <section className="w-full">
         {isError ? (
-          <div className="py-12 text-center text-red-300">Unable to load marketplace projects.</div>
+          <div className="py-12 text-center text-red-300">
+            {search ? 'Search is unavailable right now. Clear the search to browse all projects.' : 'Unable to load marketplace projects.'}
+            {search && (
+              <button onClick={() => { setSearchInput(''); setSearch(''); setPage(1); }} className="block mx-auto mt-3 text-sm text-primary-green hover:underline">
+                Clear search
+              </button>
+            )}
+          </div>
         ) : (
           <MarketplaceBrowsingSection
             projects={projects}
             meta={meta}
             isLoading={isLoading}
             selectedGenre={selectedGenre}
-            onClearGenre={handleClearFilters}
-            selectedRoles={selectedRoles}
-            onRoleToggle={handleRoleToggle}
+            filters={filters}
+            onToggleFilter={handleToggleFilter}
+            onClearAll={handleClearFilters}
             sortBy={sortBy}
             onSortChange={handleSortChange}
-            currentPage={page}
+            currentPage={meta.page || page}
             onPageChange={handlePageChange}
+            requestedProject={requestedProject}
+            onRequestHandled={() => setRequestedProject(null)}
           />
         )}
       </section>

@@ -8,6 +8,7 @@ import OnboardingTooltip from './Tooltip';
 import { useNotifications } from '@/hooks/notifications/useNotifications';
 import type { Notification } from '@/types/api.types';
 import { useQueryClient } from "@tanstack/react-query";
+import { getFriendlyMessage } from "@/lib/error-messages";
 
 interface NotificationBellProps {
   isOpenExternally?: boolean;
@@ -26,10 +27,13 @@ export default function NotificationBell({
 }: NotificationBellProps) {
 
   const queryClient = useQueryClient();
-  const { useAllNotifications, useMarkOneRead, useMarkAllRead } = useNotifications();
+  const { useAllNotifications, useMarkOneRead, useMarkAllRead, useClearNotifications } = useNotifications();
   const { data: notifications = [], isLoading } = useAllNotifications();
   const markOneReadMutation = useMarkOneRead();
   const markAllReadMutation = useMarkAllRead();
+  const clearMutation = useClearNotifications();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
 
   const [internalOpen, setInternalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -55,6 +59,24 @@ export default function NotificationBell({
       console.error('Failed to mark all as read:', err);
     }
   };
+
+  const handleClearAll = async () => {
+    setClearError(null);
+    try {
+      await clearMutation.mutateAsync({ all: true });
+      setConfirmClear(false);
+    } catch (err) {
+      setClearError(getFriendlyMessage(err, 'notifications.clear'));
+    }
+  };
+
+  // Closing the dropdown resets the confirmation
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmClear(false);
+      setClearError(null);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -123,6 +145,41 @@ export default function NotificationBell({
             >
               Mark all as read
             </button>
+          )}
+
+          {notifications.length > 0 && (
+            confirmClear ? (
+              <div role="alertdialog" className="w-full flex flex-col gap-2 rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+                <span className="text-[14px] text-foreground">
+                  Clear all {notifications.length} notifications? This can&apos;t be undone.
+                </span>
+                <div className="flex items-center justify-end gap-4">
+                  <button
+                    onClick={() => setConfirmClear(false)}
+                    className="text-[14px] font-medium text-text-muted hover:text-white transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleClearAll}
+                    disabled={clearMutation.isPending}
+                    className="text-[14px] font-semibold text-accent-red-alt hover:opacity-80 disabled:opacity-50 transition-opacity"
+                  >
+                    {clearMutation.isPending ? 'Clearing...' : 'Yes, clear all'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmClear(true)}
+                className="w-full text-center font-medium text-[14px] leading-4.75 text-text-muted hover:text-white transition-colors"
+              >
+                Clear all
+              </button>
+            )
+          )}
+          {clearError && (
+            <p role="alert" className="text-[13px] text-accent-red-alt text-center">{clearError}</p>
           )}
 
           {/* Link to the full page */}

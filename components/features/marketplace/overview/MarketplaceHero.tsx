@@ -47,8 +47,8 @@ export default function MarketplaceHero({ onSearch }: MarketplaceHeroProps) {
         {/* Main Headline */}
         <div className="flex flex-col gap-4 max-w-137.25">
           <h1 className="font-sans font-extrabold text-[36px] md:text-[48px] leading-[1.16] text-white tracking-tight">
-            Find your next
-            <span className="italic text-primary-green">creative</span>
+            Find your next{" "}
+            <span className="italic text-primary-green">creative</span>{" "}
             collaborator.
           </h1>
           <p className="font-sans font-normal text-[16px] leading-[1.4] text-white">
@@ -60,19 +60,21 @@ export default function MarketplaceHero({ onSearch }: MarketplaceHeroProps) {
 
         {/* Search Bar Group */}
         <div className="flex flex-col gap-4 w-full max-w-187">
-          <div className="relative w-full max-w-174 h-12.75 bg-white/5 border border-white/30 rounded-full flex items-center px-5 backdrop-blur-md">
-            <FiSearch className="text-white/80 shrink-0" size={16} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Search by collaborator name..."
-              className="flex-1 ml-3 bg-transparent border-none outline-none font-sans text-[16px] text-white placeholder:text-white/80"
-            />
+          <div className="relative w-full max-w-174 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0 sm:h-12.75 sm:bg-white/5 sm:border sm:border-white/30 sm:rounded-full sm:px-5 sm:backdrop-blur-md">
+            <div className="flex items-center h-12.75 px-5 sm:px-0 bg-white/5 border border-white/30 rounded-full backdrop-blur-md sm:bg-transparent sm:border-0 sm:rounded-none sm:backdrop-blur-none sm:flex-1 sm:min-w-0 sm:pr-44">
+              <FiSearch className="text-white/80 shrink-0" size={16} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                placeholder="Search by collaborator name..."
+                className="flex-1 min-w-0 ml-3 bg-transparent border-none outline-none font-sans text-[16px] text-white placeholder:text-white/80"
+              />
+            </div>
             <button
               onClick={handleSearch}
-              className="absolute right-1.5 h-10 px-5.5 bg-primary-green hover:bg-accent-green-success transition-all rounded-full flex items-center justify-center text-white font-sans font-medium text-[16px] shadow-md"
+              className="h-11 sm:h-10 w-full sm:w-auto sm:absolute sm:right-1.5 px-5.5 bg-primary-green hover:bg-accent-green-success transition-all rounded-full flex items-center justify-center text-white font-sans font-medium text-[16px] shadow-md"
             >
               Find collaborators
             </button>
@@ -141,7 +143,7 @@ export default function MarketplaceHero({ onSearch }: MarketplaceHeroProps) {
               name={
                 collaborator.displayName ||
                 collaborator.legalName ||
-                collaborator.email
+                "CollabDen member"
               }
               src={collaborator.avatarUrl || undefined}
               className="w-9.75 h-9.75 border border-primary-green rounded-full"
@@ -150,15 +152,16 @@ export default function MarketplaceHero({ onSearch }: MarketplaceHeroProps) {
               <div className="flex items-center gap-1">
                 <span className="font-sans font-extrabold text-[16px] text-white truncate">
                   {collaborator.displayName ||
-                    collaborator.legalName ||
-                    collaborator.email.split("@")[0]}
+                    collaborator.legalName || 
+                   "CollabDen member"
+                  }
                 </span>
               </div>
               <span className="font-sans text-[12px] text-white">
-                {collaborator.experience || "Collaborator"}
+                {collaborator.experience || collaborator.role || "Collaborator"}
               </span>
             </div>
-            <span className="px-[8px] py-[4px] bg-primary-green/30 text-primary-green text-[10px] font-semibold rounded-full shrink-0">
+            <span className="px-2 py-1 bg-primary-green/30 text-primary-green text-[10px] font-semibold rounded-full shrink-0">
               {collaborator.genres?.[0] || "Open"}
             </span>
           </div>

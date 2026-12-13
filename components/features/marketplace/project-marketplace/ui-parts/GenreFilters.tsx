@@ -3,12 +3,13 @@ import React from 'react';
 interface GenreFiltersProps {
   selectedGenre: string;
   onSelect: (g: string) => void;
+  genres?: string[];
 }
 
-export const GenreFilters: React.FC<GenreFiltersProps> = ({ selectedGenre, onSelect }) => {
-  const genres = [
-    'All Genres', 'R&B', 'Electronic', 'Hip-Hop', 'Jazz', 'Folk', 'Ambient', 'Pop', 'Classical', 'Cinematic', 'Rock'
-  ];
+const FALLBACK_GENRES = ['R&B', 'Electronic', 'Hip-Hop', 'Jazz', 'Folk', 'Ambient', 'Pop', 'Classical', 'Cinematic', 'Rock', 'Gospel', 'Reggae', 'Dancehall', 'Highlife', 'Country', 'Blues', 'Soul', 'Trap'];
+
+export const GenreFilters: React.FC<GenreFiltersProps> = ({ selectedGenre, onSelect, genres: apiGenres }) => {
+  const genres = ['All Genres', ...(apiGenres && apiGenres.length > 0 ? apiGenres : FALLBACK_GENRES)];
 
   return (
     <div className="flex space-x-3 overflow-x-auto pb-4 custom-scrollbar lg:max-w-238.75 xl:max-w-300">

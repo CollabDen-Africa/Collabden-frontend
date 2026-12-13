@@ -24,11 +24,6 @@ const CURRENCY_OPTIONS = [
   { label: "USD ($)", value: "USD" }
 ];
 
-const FUNDING_OPTIONS = [
-  { label: "Fund upfront", value: "full" },
-  { label: "Fund per milestone", value: "milestone" }
-];
-
 const RELEASE_OPTIONS = [
   { label: "7 Days", value: "7" },
   { label: "14 Days", value: "14" },
@@ -108,20 +103,6 @@ export default function EscrowTermsSetup({
                 />
               </div>
 
-              {/* Escrow Funding Method */}
-              <div className="flex flex-col gap-1.5">
-                <label className="flex items-center gap-1.5 font-raleway font-semibold text-[14px] text-white/70">
-                  Escrow Funding Method 
-                  <InfoTooltip text="Choose whether to fund the entire project at once, or milestone-by-milestone." />
-                </label>
-                <Select 
-                  value={terms.fundingMethod || "full"}
-                  onChange={(val) => handleChange("fundingMethod", val)}
-                  options={FUNDING_OPTIONS}
-                  variant="glass"
-                />
-              </div>
-
               {/* Funding Deadline */}
               <div className="flex flex-col gap-1.5">
                 <label className="flex items-center gap-1.5 font-raleway font-semibold text-[14px] text-white/70">
@@ -130,6 +111,7 @@ export default function EscrowTermsSetup({
                 <DatePicker 
                   selectedDate={terms.fundingDeadline}
                   onSelect={(val) => handleChange("fundingDeadline", val)}
+                  minDate={new Date()}
                   className="bg-white/10 border-2 border-transparent hover:border-primary-green rounded-full px-2 whitespace-nowrap text-white"
                 />
               </div>

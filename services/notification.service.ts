@@ -32,6 +32,16 @@ const notificationService = {
     );
     return response.data.data || (response.data as unknown as Notification);
   },
+
+  /**
+  * Clear selected notifications ({ ids }) or all of them ({ all: true }).
+  * Returns how many were cleared.
+  */
+  clear: async (params: { ids: string[] } | { all: true }): Promise<number> => {
+    const response = await proxyAxios.post(PROXY_ENDPOINTS.NOTIFICATIONS.CLEAR, params);
+      const d: any = response.data?.data ?? response.data;
+      return Number(d?.cleared ?? d?.count ?? 0);
+    },
 };
 
 export default notificationService;

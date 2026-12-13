@@ -11,6 +11,14 @@ import type {
   RequestWithdrawalPayload,
 } from "@/types/api.types";
 
+export interface EarningsSummary {
+  currency: string;
+  months: number;
+  totals: { earned: number | string; withdrawn: number | string; pendingWithdrawals: number | string; inEscrow: number | string };
+  periodEarned: number | string;
+  series: Array<Record<string, any>>;
+}
+
 const paymentService = {
   /**
    * Get current user's wallet details.
@@ -34,6 +42,38 @@ const paymentService = {
     });
     return response.data?.data || response.data;
   },
+
+  /**
+     * Transaction history with server-side search and date range.
+     * type/status accept comma lists; from/to are YYYY-MM-DD (WAT).
+     */
+    getTransactionsPage: async (params: {
+      type?: string;
+      status?: string;
+      q?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      limit?: number;
+    }): Promise<{
+      transactions: Transaction[];
+      pagination: { page: number; limit: number; total: number; totalPages: number };
+    }> => {
+      const clean: Record<string, any> = {};
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") clean[k] = v;
+      });
+      const response = await proxyAxios.get(PROXY_ENDPOINTS.PAYMENTS.TRANSACTIONS, { params: clean });
+      return response.data?.data || response.data;
+    },
+  
+    /**
+     * All-time totals and a monthly earnings series (months 1-24).
+     */
+    getEarnings: async (months = 6): Promise<EarningsSummary> => {
+      const response = await proxyAxios.get(PROXY_ENDPOINTS.PAYMENTS.EARNINGS, { params: { months } });
+      return response.data?.data || response.data;
+    },
 
   /**
    * Initialize wallet funding via Flutterwave.

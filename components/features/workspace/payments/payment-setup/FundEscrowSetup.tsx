@@ -12,6 +12,7 @@ import InfoTooltip from "@/components/ui/InfoTooltip";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { usePayment } from "@/hooks/payment/usePayment";
 import { useEscrow } from "@/hooks/escrow/useEscrow";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface FundEscrowSetupProps {
   onContinueToTerms?: () => void;
@@ -29,11 +30,11 @@ export default function FundEscrowSetup({
   const { useProjectEscrow } = useEscrow();
   const { data: escrowData } = useProjectEscrow(projectId);
 
-  const walletBalance = walletData?.balance || 0;
+  const walletBalance = toNum(walletData?.balance);
   const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
 
-  const projectBudget = activeProject?.budget ? Number(activeProject.budget) : (escrowData?.totalAmount || 0);
-  const escrowBalance = escrowData?.fundedAmount || 0;
+  const projectBudget = activeProject?.budget ? toNum(activeProject.budget) : toNum(escrowData?.totalAmount);
+  const escrowBalance = toNum(escrowData?.fundedAmount);
 
   // The transfer amount is strictly the deficit remaining to fully fund the escrow
   const transferAmount = projectBudget > escrowBalance ? projectBudget - escrowBalance : 0;
@@ -41,7 +42,7 @@ export default function FundEscrowSetup({
   const remainingWalletBalance = walletBalance - transferAmount;
   const newEscrowBalance = escrowBalance + transferAmount;
 
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
 
   // Reusable blocks for mobile injection
   const TransferSummaryBox = () => (
@@ -56,7 +57,7 @@ export default function FundEscrowSetup({
           <span className="font-raleway font-bold text-[12px] text-white">{formatCurrency(walletBalance)}</span>
         </div>
         <div className="flex justify-between items-center py-3 border-b border-white/5">
-          <span className="font-raleway font-normal text-[11px] text-white/60">Required Escrow Funding</span>
+          <span className="font-raleway font-normal text-[11px] text-white/60">Escrow funding (at activation)</span>
           <span className="font-raleway font-bold text-[12px] text-primary-blue">-{formatCurrency(transferAmount)}</span>
         </div>
         <div className="flex justify-between items-center py-3 border-b border-white/5">
@@ -80,7 +81,7 @@ export default function FundEscrowSetup({
           Escrow Funding Overview
         </h2>
         <p className="font-raleway font-normal text-[13px] md:text-[14px] text-white/40">
-          Review your wallet balances before configuring the project milestones.
+          Your wallet is only charged when you activate the escrow, after every collaborator has approved the terms.
         </p>
       </div>
 
@@ -92,7 +93,7 @@ export default function FundEscrowSetup({
             <span className="font-raleway font-bold text-[12px] md:text-[13px] text-white">CollabDen Wallet</span>
           </div>
           <div className="flex flex-col mt-3.5">
-            <h3 className="font-raleway font-black text-[22px] md:text-[27px] text-white">{formatCurrency(walletBalance)}</h3>
+            <h3 className="font-raleway font-black text-[22px] md:text-[27px] text-white break-all">{formatCurrency(walletBalance)}</h3>
           </div>
         </div>
 
@@ -103,7 +104,7 @@ export default function FundEscrowSetup({
           </div>
           <div className="flex flex-col mt-3.5">
             <h3 className="font-raleway font-black text-[22px] md:text-[27px] text-white">{formatCurrency(projectBudget)}</h3>
-            <span className="font-raleway font-normal text-[11px] md:text-[12px] text-white/50 mt-1">Amount still needed</span>
+            <span className="font-raleway font-normal text-[11px] md:text-[12px] text-white/50 mt-1">Set by your milestones</span>
           </div>
         </div>
 
@@ -116,7 +117,7 @@ export default function FundEscrowSetup({
             <h3 className="font-raleway font-black text-[22px] md:text-[27px] text-white">{formatCurrency(escrowBalance)}</h3>
             <div className="flex items-center gap-1.5 mt-1">
               <span className="font-raleway font-normal text-[11px] md:text-[12px] text-white/50">
-                {escrowBalance === 0 ? "Not yet funded" : "Partially funded"}
+                {escrowBalance === 0 ? "Not yet funded" : escrowBalance >= projectBudget ? "Fully funded" : "Partially funded"}
               </span>
             </div>
           </div>
@@ -142,7 +143,7 @@ export default function FundEscrowSetup({
             
             <Input 
               variant="glass" 
-              defaultValue={transferAmount.toLocaleString()}
+              value={toNum(transferAmount).toLocaleString("en-NG", { maximumFractionDigits: 2 })}
               readOnly={true}
               className="pl-9 font-bold text-[16px] opacity-70"
             >
@@ -151,7 +152,9 @@ export default function FundEscrowSetup({
               </span>
             </Input>
             <span className="font-raleway font-normal text-[12px] md:text-[13px] text-white/50">
-              Includes: {formatCurrency(transferAmount)} (escrow + 1.5% fee)
+              {walletBalance >= transferAmount
+                ? "Your wallet covers this."
+                : `Your wallet is ${formatCurrency(transferAmount - walletBalance)} short. You can top up now or before activating.`}
             </span>
           </div>
 
@@ -180,7 +183,7 @@ export default function FundEscrowSetup({
               <span className="font-raleway font-semibold text-[14px] md:text-[15px] text-primary-green">Protected by CollabDen Escrow</span>
             </div>
             <p className="font-raleway font-normal text-[13px] md:text-[15px] leading-4.5 md:leading-5 text-white/70">
-              Funds are held in a segregated Flutterwave escrow account and released only per agreed milestones.
+              Funds are held in escrow and released only per the agreed milestones.
             </p>
           </div>
         </div>

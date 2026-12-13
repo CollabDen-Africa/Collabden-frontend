@@ -1,11 +1,13 @@
 "use client";
 import { FiTrendingUp, FiCreditCard, FiFileText } from "react-icons/fi";
+import { toNum } from "@/lib/format-money";
 import Button from "@/components/ui/Button";
 import BudgetSummary from "./BudgetSummary";
 import PayoutProgress from "./PayoutProgress";
 import SessionMilestones from "./SessionMilestones";
 import CrewAllocations from "./CrewAllocations";
 import MilestoneReviewPanel from "./MilestoneReviewPanel";
+import FundingDeadlineNotice from "./FundingDeadlineNotice";
 import type { WorkspaceFileRef } from "@/types/dispute.types";
 import { useAuth } from "@/context/AuthContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -43,19 +45,20 @@ export default function PaymentOverview({
   const { data: royaltyData } = useProjectRoyalties(projectId);
   
   const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
-  const walletBalance = walletData?.balance || 0;
-    
-    // Calculate Escrow Metrics
-    const totalBudget = activeProject?.budget ? Number(activeProject.budget) : (escrowData?.totalAmount || 0);
-    const securedInEscrow = escrowData?.fundedAmount || 0;
-    const paidOut = escrowData?.releasedAmount || 0;
-    const remainingInEscrow = securedInEscrow - paidOut;
+  const walletBalance = toNum(walletData?.balance);
+
+    // Prisma Decimals arrive as strings, so everything goes through toNum
+    const escrowStatus: string | undefined = escrowData?.status;
+    const totalBudget = activeProject?.budget ? toNum(activeProject.budget) : toNum(escrowData?.totalAmount);
+    const securedInEscrow = toNum(escrowData?.fundedAmount);
+    const paidOut = toNum(escrowData?.releasedAmount);
+    const remainingInEscrow = Math.max(0, securedInEscrow - paidOut);
   
     // Calculate Milestone Stats
     const milestones = escrowData?.milestones || [];
     const sessionsReleased = milestones.filter((m: any) => m.status === "PAYMENT_RELEASED").length;
     const awaitingSignoff = milestones.filter((m: any) => m.status === "AWAITING_REVIEW" || m.status === "SUBMITTED").length;
-    const inEscrowLock = milestones.filter((m: any) => m.status === "PENDING" || m.status === "IN_PROGRESS").length;
+    const inEscrowLock = milestones.filter((m: any) => ["PENDING", "IN_PROGRESS", "DISPUTED"].includes(m.status)).length;
   
     const overviewData = {
       currencySymbol,
@@ -70,8 +73,11 @@ export default function PaymentOverview({
       inEscrowLock
     };
 
-    // If funded >= the budget, point them straight to terms
-  const isFullyFunded = totalBudget > 0 && securedInEscrow >= totalBudget;
+  // What the owner can do next depends on where the escrow is:
+  //  no escrow / PENDING_FUNDING -> set up or continue the setup flow
+  //  FUNDED / LOCKED / COMPLETED  -> terms are frozen, nothing to configure
+  const hasEscrow = Boolean(escrowData?.id);
+  const isSetupOpen = !hasEscrow || escrowStatus === "PENDING_FUNDING";
 
   
   return (
@@ -87,30 +93,29 @@ export default function PaymentOverview({
           </p>
           
           <div className="flex flex-wrap w-full xl:w-auto items-center gap-3">
-            {isOwner && (
-            isFullyFunded ? (
-              <Button
-                variant="primary"
-                onClick={onConfigureTerms}
-                className="py-2.5 px-5"
-                icon={FiFileText}
-                iconPosition="left"
-              >
-                Configure Terms
-              </Button>
-            ) : (
+            {isOwner && isSetupOpen && (
               <Button
                 variant="primary"
                 onClick={onFundEscrow}
                 className="py-2.5 px-5"
-                icon={FiCreditCard}
+                icon={hasEscrow ? FiFileText : FiCreditCard}
                 iconPosition="left"
               >
-                Fund Escrow
-          </Button>
-          )
+                {hasEscrow ? "Continue Escrow Setup" : "Set Up Escrow"}
+              </Button>
             )}
-            
+            {isOwner && hasEscrow && escrowStatus === "PENDING_FUNDING" && (
+              <Button
+                variant="ghost"
+                onClick={onConfigureTerms}
+                className="border border-white/10 hover:bg-white/10 rounded-full py-2.5 px-5"
+                icon={FiFileText}
+                iconPosition="left"
+              >
+                Edit Terms
+              </Button>
+            )}
+
             <Button 
               variant="ghost"
               onClick={onViewTransactions} 
@@ -124,6 +129,7 @@ export default function PaymentOverview({
         </div>
 
         {/* Modular Sections */}
+        <FundingDeadlineNotice info={(escrowData as any)?.fundingDeadlineInfo} currencySymbol={currencySymbol} />
         <BudgetSummary data={overviewData} />
         <PayoutProgress data={overviewData} />
         <MilestoneReviewPanel
@@ -136,7 +142,7 @@ export default function PaymentOverview({
           escrowStatus={escrowData?.status}
           workspaceFiles={workspaceFiles}
         />
-        <SessionMilestones currencySymbol={currencySymbol} milestones={milestones} />
+        <SessionMilestones currencySymbol={currencySymbol} milestones={milestones} escrowStatus={escrowStatus} />
         <CrewAllocations 
           currencySymbol={currencySymbol} 
           allocations={escrowData?.allocations || []} 

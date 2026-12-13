@@ -1,37 +1,21 @@
 "use client";
 
-
-
 import React, { useState, useEffect, useMemo, useRef } from "react";
-
 import Avatar from "@/components/ui/Avatar";
-
 import WorkspaceSidebar from "@/components/features/workspace/WorkspaceSidebar";
-
 import Link from "next/link";
-
 import { usePathname, useRouter } from "next/navigation";
-
 import { HiOutlineChevronDown } from "react-icons/hi";
-
 import { FiBell, FiSettings, FiClock, FiArrowLeft } from "react-icons/fi";
-
 import ActivityPanel from "@/components/features/workspace/ActivityPanel";
-
 import UpdatesPanel from "@/components/features/workspace/UpdatesPanel";
-
 import SettingsPanel from "@/components/features/workspace/settings-panel/SettingsPanel";
-
 import WorkspaceVerificationBanner from "@/components/features/workspace/WorkspaceVerificationBanner";
-
+import ProjectDeadlineBanner from "@/components/features/workspace/ProjectDeadlineBanner";
 import { useProjects } from "@/hooks/projects/useProjects";
-
 import { handleApiError } from "@/lib/error-handler";
 import { resolveUserName } from "@/lib/display-name";
-
 import { useAuth } from "@/context/AuthContext";
-
-
 
 import { WorkspaceProvider } from "@/context/WorkspaceContext";
 
@@ -351,7 +335,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
       {/* Workspace Flow */}
 
-      <main className="flex-1 flex flex-col w-full max-w-full min-w-0 md:max-w-[1164px]">
+      <main className="flex-1 flex flex-col w-full max-w-full min-w-0 md:max-w-291">
 
 
 
@@ -443,7 +427,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
                 <div key={member.id} className="relative" style={{ zIndex: 10 - i }}>
 
-                  <Avatar name={member.name} src={member.avatarUrl} className="w-[36px] h-[36px] sm:w-[44px] sm:h-[44px] text-[12px] border-2 border-primary-green" />
+                  <Avatar name={member.name} src={member.avatarUrl} className="w-9 h-9 sm:w-11 sm:h-11 text-[12px] border-2 border-primary-green" />
 
                 </div>
 
@@ -463,7 +447,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
               </span>
 
-              <div className="w-[120px] sm:w-[159px] h-[7px] bg-[#D9D9D9] rounded-full overflow-hidden">
+              <div className="w-30 sm:w-39.75 h-1.75 bg-[#D9D9D9] rounded-full overflow-hidden">
 
                 <div
 
@@ -486,6 +470,9 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
         {/* Verification prompt — only shows on funded projects when caller needs KYC */}
         <WorkspaceVerificationBanner />
+
+       {/* Deadline banner */}
+        <ProjectDeadlineBanner project={projectDetails || selectedProject} isOwner={isOwner} />
 
         {/* Navigation Tabs */}
 

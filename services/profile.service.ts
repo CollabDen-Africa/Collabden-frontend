@@ -205,6 +205,28 @@ const profileService = {
         if (next.length === links.length) return links; // already gone
         await profileService.updateProfile({ portfolioLinks: next });
         return next;
+  },
+
+  /**
+       * Social profile links (LinkedIn, Instagram, ...) live in the profile's `socialLinks` array.
+       * Same read-modify-save approach as portfolio links; the backend replaces the whole array.
+       */
+      addSocialLink: async (url: string): Promise<string[]> => {
+        const current = await profileService.getCurrentProfile();
+        const links: string[] = Array.isArray(current?.socialLinks) ? current.socialLinks : [];
+        if (links.some((l) => sameLink(l, url))) throw linkError("DUPLICATE_LINK");
+        if (links.length >= MAX_PORTFOLIO_LINKS) throw linkError("LINK_LIMIT");
+        await profileService.updateProfile({ socialLinks: [...links, url] });
+        return [...links, url];
+      },
+  
+      removeSocialLink: async (url: string): Promise<string[]> => {
+        const current = await profileService.getCurrentProfile();
+        const links: string[] = Array.isArray(current?.socialLinks) ? current.socialLinks : [];
+        const next = links.filter((l) => l !== url);
+        if (next.length === links.length) return links; // already gone
+        await profileService.updateProfile({ socialLinks: next });
+        return next;
       },
   
     /**

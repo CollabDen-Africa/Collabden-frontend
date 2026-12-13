@@ -2,6 +2,7 @@
 import { FiCheck, FiArrowRight } from "react-icons/fi";
 import Button from "@/components/ui/Button";
 import { usePayment } from "@/hooks/payment/usePayment";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface FundWalletSuccessProps {
   onBackToPayments?: () => void;
@@ -21,22 +22,22 @@ export default function FundWalletSuccess({
     const { data: txData } = useTransactions("FUNDING", "COMPLETED", 1, 1);
     const latestTx = txData?.transactions?.[0];
   
-    const updatedBalance = walletData?.balance || 0;
+    const updatedBalance = toNum(walletData?.balance);
     const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
     
-    const amountAdded = latestTx?.amount || 0;
+    const amountAdded = toNum(latestTx?.amount);
     const transactionRef = latestTx?.reference || "Processing...";
     
     const txDateObj = latestTx?.createdAt ? new Date(latestTx.createdAt) : new Date();
     const transactionDate = txDateObj.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
     const transactionTime = txDateObj.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
 
   return (
       <div>
         {/* Success Container */}
-        <div className="w-full bg-white/5 border border-white/5 rounded-[40px] md:rounded-[100px] flex flex-col items-center justify-center py-10 md:py-20 px-6 backdrop-blur-md relative min-h-165">
+        <div className="w-full bg-white/5 border border-white/5 rounded-[40px] md:rounded-[100px] flex flex-col items-center justify-center py-10 md:py-20 px-6 backdrop-blur-md relative min-h-165 overflow-hidden">
           
           {/* Success Icon with Rings */}
           <div className="relative flex items-center justify-center w-20 h-20 mb-8">
@@ -56,11 +57,11 @@ export default function FundWalletSuccess({
             <span className="font-raleway font-bold text-[10px] text-primary-green/70 uppercase tracking-[1px]">
               Payment Successful
             </span>
-            <h2 className="font-raleway font-bold text-[24px] text-primary-green leading-5">
-              {formatCurrency(amountAdded)} added to your wallet
+            <h2 className="font-raleway font-bold text-[20px] md:text-[24px] text-primary-green leading-tight break-words">
+              {latestTx ? `${formatCurrency(amountAdded)} added to your wallet` : "Payment received"}
             </h2>
             <p className="font-raleway font-normal text-[14px] text-text-muted">
-              Your CollabDen Wallet has been topped up successfully
+              {latestTx ? "Your CollabDen Wallet has been topped up successfully" : "We're confirming your payment. Your balance will update in a moment."}
             </p>
           </div>
 
@@ -89,7 +90,7 @@ export default function FundWalletSuccess({
               </div>
               <div className="flex justify-between items-center py-5 border-b-[1.1px] border-white/5">
                 <span className="font-raleway font-normal text-[12px] text-text-muted">Transaction Reference</span>
-                <span className="font-raleway font-bold text-[14px] text-white">{transactionRef}</span>
+                <span className="font-raleway font-bold text-[14px] text-white break-all text-right">{transactionRef}</span>
               </div>
               <div className="flex justify-between items-center py-5 border-b-[1.1px] border-white/5">
                 <span className="font-raleway font-normal text-[12px] text-text-muted">Date</span>

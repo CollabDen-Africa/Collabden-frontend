@@ -70,10 +70,10 @@ export default function AddEditBankAccountOverlay({
   const isFormValid = bankCode.trim() !== "" && accountNumber.length >= 8;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-[20px] animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-5 animate-in fade-in duration-300">
       <div className="fixed inset-0 bg-[#121A1F]/80 backdrop-blur-md" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-[500px] bg-white/10 border border-white/20 rounded-[40px] p-[32px] md:p-[40px] shadow-2xl backdrop-blur-xl flex flex-col gap-[24px] animate-in zoom-in-95 duration-300">
+      <div className="relative z-10 w-full max-w-125 bg-card-glass-bg border border-white/20 rounded-[40px] p-[32px] md:p-[40px] shadow-2xl backdrop-blur-xl flex flex-col gap-[24px] animate-in zoom-in-95 duration-300">
         
         <div className="flex justify-between items-center w-full">
           <div className="flex items-center gap-[12px]">
@@ -99,6 +99,7 @@ export default function AddEditBankAccountOverlay({
               options={isLoadingBanks ? [{ label: "Loading banks...", value: "" }] : bankOptions}
               variant="glass"
               placeholder="Choose your bank"
+              dropdownClassName="bg-[#1A2530]!  backdrop-blur-none!"
             />
           </div>
 

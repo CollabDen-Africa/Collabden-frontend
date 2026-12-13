@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import {
   FiFileText,
   FiDownload,
@@ -9,10 +9,13 @@ import {
 import EmptyState from "@/components/ui/EmptyState";
 import { useSubscription } from "@/hooks/subscription/useSubscription";
 import subscriptionService from "@/services/subscription.service";
+import { getFriendlyMessage } from "@/lib/error-messages";
 
 export default function BillingHistoryPage() {
   const { useBillingHistory } = useSubscription();
-  const { data: billingData, isLoading } = useBillingHistory(1, 20);
+  const { data: billingData, isLoading, isError, error, refetch } = useBillingHistory(1, 20);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   
   const invoices = billingData?.invoices || [];
 
@@ -58,17 +61,23 @@ export default function BillingHistoryPage() {
   };
 
   const handleDownload = async (invoiceId: string) => {
+    if (downloadingId) return;
+    setDownloadingId(invoiceId);
+    setDownloadError(null);
     try {
       const blob = await subscriptionService.getInvoicePdf(invoiceId);
-      const url = window.URL.createObjectURL(new Blob([blob]));
-      const link = document.createElement('a');
+      const url = window.URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `invoice-${invoiceId}.pdf`);
+      link.setAttribute("download", `invoice-${invoiceId}.pdf`);
       document.body.appendChild(link);
       link.click();
-      link.parentNode?.removeChild(link);
-    } catch (error) {
-      console.error("Failed to download invoice:", error);
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch {
+      setDownloadError("We couldn't download that invoice. Please try again.");
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -80,8 +89,25 @@ export default function BillingHistoryPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center w-full px-5 lg:px-0 pb-10">
+        <div role="alert" className="w-full max-w-289 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-accent-red-alt/40 bg-accent-red-alt/10 px-4 py-3 text-sm text-accent-red-alt">
+          <span>{getFriendlyMessage(error, "subscription.load")}</span>
+          <button onClick={() => refetch()} className="self-start sm:self-auto underline font-medium">Try again</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center w-full px-5 lg:px-0 pb-10">
+      {downloadError && (
+        <div role="alert" className="w-full max-w-289 mb-4 flex items-center justify-between gap-3 rounded-2xl border border-accent-red-alt/40 bg-accent-red-alt/10 px-4 py-3 text-sm text-accent-red-alt">
+          <span>{downloadError}</span>
+          <button onClick={() => setDownloadError(null)} className="underline font-medium shrink-0">Dismiss</button>
+        </div>
+      )}
       {/* Empty State */}
       {invoices.length === 0 ? (
         <div className="w-full max-w-289">
@@ -151,10 +177,12 @@ export default function BillingHistoryPage() {
                         <div className="flex justify-center">
                           <button
                             onClick={() => handleDownload(invoice.id)}
-                            className="w-10 h-10 rounded-full bg-white/20 border border-white/80 flex items-center justify-center hover:bg-white/30 hover:text-white transition-all duration-300 text-white/60"
+                            disabled={downloadingId === invoice.id}
+                            aria-label={`Download invoice ${invoice.id}`}
+                            className="w-10 h-10 disabled:opacity-50 disabled:cursor-wait rounded-full bg-white/20 border border-white/80 flex items-center justify-center hover:bg-white/30 hover:text-white transition-all duration-300 text-white/60"
                             title="Download Invoice"
                           >
-                            <FiDownload size={18} />
+                            {downloadingId === invoice.id ? <span className="w-4 h-4 rounded-full border-2 border-white/60 border-t-transparent animate-spin" /> : <FiDownload size={18} />}
                           </button>
                         </div>
                       </td>
@@ -168,4 +196,4 @@ export default function BillingHistoryPage() {
       )}
     </div>
   );
-}
+}

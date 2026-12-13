@@ -5,9 +5,11 @@ import React from "react";
 interface DirectoryFiltersProps {
   activeFilters: Record<string, string[]>;
   onToggleFilter: (categoryId: string, option: string) => void;
+  /** Hide the rating filter when the admin has turned collaborator ratings off. */
+  hideRating?: boolean;
 }
 
-export default function DirectoryFilters({ activeFilters, onToggleFilter }: DirectoryFiltersProps) {
+export default function DirectoryFilters({ activeFilters, onToggleFilter, hideRating = false }: DirectoryFiltersProps) {
   const FILTER_SECTIONS = [
     {
       id: "availability",
@@ -26,9 +28,11 @@ export default function DirectoryFilters({ activeFilters, onToggleFilter }: Dire
     }
   ];
 
+  const sections = hideRating ? FILTER_SECTIONS.filter((s) => s.id !== "rating") : FILTER_SECTIONS;
+
   return (
     <div className="w-full flex flex-col gap-5">
-      {FILTER_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <div 
           key={section.id} 
           className="flex flex-col bg-black/20 rounded-4 py-2.5 w-full lg:w-53.5 shadow-sm"
