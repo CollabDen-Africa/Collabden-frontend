@@ -65,7 +65,7 @@ export function FilterSidebar({
                   />
                   <HiCheck className="absolute text-white w-2.5 h-2.5 opacity-0 peer-checked:opacity-100 pointer-events-none" />
                 </div>
-                <span className="text-[12.19px] font-normal text-text.muted leading-4.5 select-none group-hover:text-white/80 transition-colors">
+                <span className="text-[12.19px] font-normal text-text-muted leading-4.5 select-none group-hover:text-white/80 transition-colors">
                   {option}
                 </span>
               </label>

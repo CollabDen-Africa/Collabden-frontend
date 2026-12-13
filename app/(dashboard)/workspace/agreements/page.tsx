@@ -68,7 +68,7 @@ function DeleteButton({
 
   if (confirming) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="font-raleway text-[13px] text-white/60">Delete?</span>
         <button
           onClick={() => {
@@ -224,7 +224,7 @@ const AgreementCard = ({
   };
 
   return (
-    <div className="flex flex-col w-full bg-black/10 border border-white/10 rounded-[30px] p-8 lg:p-10 backdrop-blur-md transition-all duration-300">
+    <div className="flex flex-col w-full bg-black/10 border border-white/10 rounded-[30px] p-5 sm:p-8 lg:p-10 backdrop-blur-md transition-all duration-300">
 
       {/* Pending Cancellation Banner */}
       {isCancellationPending && (
@@ -243,7 +243,7 @@ const AgreementCard = ({
           </div>
         </div>
         {isPendingFromMe && !requestedByMe && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button 
               onClick={() => handleRespondCancellation("DECLINE")}
               disabled={_isRespondingCancel}
@@ -316,9 +316,9 @@ const AgreementCard = ({
         </div>
 
         {/* Right: Status pill and actions */}
-        <div className="flex flex-col items-end gap-3 lg:-mt-12.75">
+        <div className="flex flex-col items-start xl:items-end gap-3 lg:-mt-12.75">
           <div
-            className={`flex items-center justify-center px-9 py-4 rounded-full shrink-0 ${statusCfg.pill}`}
+            className={`flex items-center justify-center px-6 py-3 sm:px-9 sm:py-4 rounded-full shrink-0 ${statusCfg.pill}`}
           >
             <span className="font-inter font-medium text-[10px] lg:text-[11px] tracking-wider leading-none mt-px">
               {statusCfg.label}
@@ -326,7 +326,7 @@ const AgreementCard = ({
           </div>
 
           {/* Owner actions — only for non-signed agreements */}
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-2 mt-1">
             {/* Edit is only for Owner before anyone signs */}
             {isOwner && !hasSignatures && !isCancelled && !isExpired && (
               <button
@@ -408,8 +408,8 @@ const AgreementCard = ({
       </div>
 
       {isExpanded && (
-        <div className="mt-6 w-full bg-black/20 border border-white/10 rounded-6 p-6 lg:p-8 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="flex justify-between items-center w-full mb-2">
+        <div className="mt-6 w-full bg-black/20 border border-white/10 rounded-6 p-4 sm:p-6 lg:p-8 flex flex-col gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex flex-wrap justify-between items-center w-full gap-2 mb-2">
             <h4 className="font-raleway font-semibold text-[14px] lg:text-[16px] text-white uppercase tracking-wider">
               {agreement.title}
             </h4>
@@ -442,7 +442,7 @@ const AgreementCard = ({
             <div className="flex flex-col gap-2 border-b border-white/10 pb-4 mb-2">
               <span className="font-raleway font-semibold text-[13px] text-white/60 uppercase tracking-wider">Signatures</span>
               {agreement.rawSignatures.map((s: any) => (
-                <div key={s.id || s.userId} className="flex items-center justify-between gap-4 text-[14px] font-raleway">
+                <div key={s.id || s.userId} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 text-[14px] font-raleway">
                   <span className="text-white">{s.legalName}</span>
                   <span className="text-white/60">
                     {s.royaltyShare != null ? `Accepted ${Number(s.royaltyShare)}% royalty share` : "No royalties on this project"}

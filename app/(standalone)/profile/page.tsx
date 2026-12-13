@@ -279,23 +279,23 @@ export default function ProfileOverview() {
       <div className="flex items-center justify-between w-full">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 text-white/70 hover:text-white transition-colors font-raleway bg-white/5 hover:bg-white/10 px-3 py-3 rounded-full border border-white/5"
+          className="flex items-center gap-2 text-white/70 hover:text-white transition-colors font-raleway bg-white/5 hover:bg-white/10 px-2.5 py-2.5 sm:px-3 sm:py-3 rounded-full border border-white/5 shrink-0"
         >
           <IoIosArrowBack size={24} />
         </Link>
 
-        <div className="pl-10 sm:pl-0">
-          <h1 className="font-semibold text-[38px] leading-5.75">
+        <div className="flex-1 min-w-0 px-2 text-center">
+          <h1 className="font-semibold text-[18px] sm:text-[28px] lg:text-[38px] leading-tight wrap-break-word">
             {isOwnProfile ? "Profile Overview" : displayName}
           </h1>
         </div>
 
         {isOwnProfile ? (
-         <div className="flex items-center gap-2">
+         <div className="flex items-center gap-2 shrink-0">
           <button
                type="button"
                onClick={() => setIsEditOpen(true)}
-                className="flex items-center gap-2 text-white font-raleway bg-primary-green hover:bg-accent-green-success transition-colors px-4 py-3 rounded-full border border-primary-green text-sm font-semibold cursor-pointer"
+                className="flex items-center gap-2 text-white font-raleway bg-primary-green hover:bg-accent-green-success transition-colors px-3 sm:px-4 py-3 rounded-full border border-primary-green text-sm font-semibold cursor-pointer"
                 title="Edit profile"
           >
                         <FiEdit3 size={18} />
@@ -303,7 +303,7 @@ export default function ProfileOverview() {
                       </button>
           <Link
             href="/profile-settings"
-            className="flex items-center gap-2 text-white/70 hover:text-white transition-colors font-raleway bg-white/5 hover:bg-white/10 px-3 py-3 rounded-full border border-white/10"
+            className="flex items-center gap-2 text-white/70 hover:text-white transition-colors font-raleway bg-white/5 hover:bg-white/10 px-2.5 py-2.5 sm:px-3 sm:py-3 rounded-full border border-white/10"
             title="Account Settings"
           >
             <FiSettings size={24} />
@@ -312,7 +312,7 @@ export default function ProfileOverview() {
         ) : (
           <Link
             href={`/messages?userId=${profile?.id || targetId}&name=${encodeURIComponent(displayName)}&avatar=${encodeURIComponent(profile?.avatarUrl || "")}`}
-            className="flex items-center gap-2 text-white font-raleway bg-primary-green hover:bg-accent-green-success transition-colors px-4 py-2.5 rounded-full border border-primary-green text-sm font-semibold shadow-lg cursor-pointer"
+            className="flex items-center gap-2 text-white font-raleway bg-primary-green hover:bg-accent-green-success transition-colors px-4 py-2.5 shrink-0 rounded-full border border-primary-green text-sm font-semibold shadow-lg cursor-pointer"
           >
             <FiMessageSquare size={18} />
             <span>Message</span>

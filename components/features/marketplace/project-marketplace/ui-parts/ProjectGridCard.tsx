@@ -1,12 +1,15 @@
 import Image from 'next/image';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
-import { HiLightningBolt } from 'react-icons/hi';
+import VerifiedBadge from '@/components/ui/VerifiedBadge';
+import DeadlineBadge from './DeadlineBadge';
+import { projectDeadlineInfo } from '@/lib/deadline';
 import ShareButton from './ShareButton';
 import { buildProjectShareUrl } from '@/lib/share';
-import { FiCheckCircle } from 'react-icons/fi';
 
 export const ProjectGridCard = ({ project, onApply, onView }: { project: any, onApply: () => void, onView?: () => void }) => {
+  const deadline = projectDeadlineInfo(project);
+  const genres: string[] = project.genres || [];
   return (
     <div 
       onClick={onView} 
@@ -24,18 +27,19 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
                 />
               )}
         <div className="absolute inset-0 bg-linear-to-t from-card-bg-alt/55 to-transparent z-10" />
-        <div className="absolute top-3 left-2 z-20 flex gap-1">
-          {project.genres?.map((genre: string) => (
+        <div className="absolute top-3 left-2 z-20 flex flex-wrap gap-1 max-w-[55%]">
+          {genres.slice(0, 2).map((genre) => (
             <div key={genre} className="bg-glass-bg text-text-muted text-[10px] px-2 py-0.5 rounded-full">
               {genre}
             </div>
           ))}
+          {genres.length > 2 && (
+            <div title={genres.slice(2).join(', ')} className="bg-glass-bg text-text-muted text-[10px] px-2 py-0.5 rounded-full">
+              +{genres.length - 2}
+            </div>
+          )}
         </div>
-        {project.isUrgent && (
-          <div className="absolute top-3 right-3 z-20 bg-[#2A1E08]/50 text-accent-yellow text-[10px] px-2 py-0.5 rounded-full flex gap-1 items-center">
-            <HiLightningBolt className="w-2 h-2" /> Deadline Soon
-          </div>
-        )}
+        <DeadlineBadge info={deadline} className="absolute top-3 right-3 z-20" />
       </div>
 
       {/* Card Body */}
@@ -51,7 +55,7 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
               className="w-7 h-7 bg-accent-blue text-[10px]" />
             <span className="text-[12px] font-medium text-text-muted">{project.authorName}</span>
             {project.authorVerified && (
-              <FiCheckCircle className="text-primary-green shrink-0" size={12} />
+              <VerifiedBadge size={14} />
             )}
           </div>
           <span className="text-[10px] text-white/30">{project.postedAt}</span>
@@ -85,38 +89,38 @@ export const ProjectGridCard = ({ project, onApply, onView }: { project: any, on
         </div>
 
         {/* Footer actions */}
-        <div className="flex justify-between items-center mt-4">
+        <div className="flex flex-wrap justify-between items-center gap-x-2 gap-y-3 mt-4">
           <div className="flex flex-col">
             <span className="text-[10px] font-medium text-white/30">Compensation</span>
             <span className="text-[13px] font-bold text-white">{project.compensation}</span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 ml-auto">
             <div className="bg-primary-blue text-accent-soft-blue text-[10px] px-2 py-1 rounded-md">
               {project.openRolesCount} open
             </div>
-            {project.isOwner ? (
-              <Button
-                onClick={(e) => { e.stopPropagation(); onView?.(); }}
-                size="sm"
-                variant="secondary"
-                className="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-full px-8 py-2 border border-white/20 transition-colors">
-                View
-              </Button>
-            ) : project.hasPendingApplication ? (
+            {/* Everyone gets an explicit View button; Apply / Applied sits next to it for non-owners */}
+            <Button
+              onClick={(e) => { e.stopPropagation(); onView?.(); }}
+              size="sm"
+              variant="secondary"
+              className="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-full px-4 py-2 border border-white/20 transition-colors">
+              View
+            </Button>
+            {!project.isOwner && (project.hasPendingApplication ? (
               <Button
                 size="sm"
                 disabled
-                className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold rounded-full px-8 py-2 cursor-default opacity-100">
+                className="bg-amber-500/20 text-amber-300 theme-light:text-[#7A4F00]! border border-amber-500/30 text-xs font-semibold rounded-full px-4 py-2 cursor-default opacity-100">
                 Applied
               </Button>
             ) : (
               <Button
                 onClick={(e) => { e.stopPropagation(); onApply(); }}
                 size="sm"
-                className="text-white text-xs font-semibold rounded-full px-8 py-2">
+                className="text-white text-xs font-semibold rounded-full px-5 py-2">
                 Apply
               </Button>
-            )}
+            ))}
             <ShareButton
               target={{
                 title: project.title,

@@ -21,17 +21,22 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useEscrow } from "@/hooks/escrow/useEscrow";
 import { usePayment } from "@/hooks/payment/usePayment";
 import VerificationModal from "@/components/features/profile/VerificationModal";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
+import { getFriendlyMessage } from "@/lib/error-messages";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface EscrowFundingSetupProps {
   onBack?: () => void;
   onActivateEscrow?: () => void;
   onReconfigure?: () => void; // Prop to jump back to terms setup
+  onFundWallet?: () => void; // Jump to the wallet top-up when the balance is short
 }
 
 export default function EscrowFundingSetup({ 
   onBack, 
   onActivateEscrow,
-  onReconfigure
+  onReconfigure,
+  onFundWallet
 }: EscrowFundingSetupProps) {
   
   const { activeProject } = useWorkspace();
@@ -45,7 +50,7 @@ export default function EscrowFundingSetup({
   const { useWallet } = usePayment();
   const { data: walletData } = useWallet();
   const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
-  const walletBalance = walletData?.balance || 0;
+  const walletBalance = toNum(walletData?.balance);
 
   const { useProjectEscrow, useFundEscrow, useRemindCollaborator, useRemoveEscrowCollaborator } = useEscrow();
   const { data: escrowData } = useProjectEscrow(projectId);
@@ -57,35 +62,45 @@ export default function EscrowFundingSetup({
 
   const [paymentOption, setPaymentOption] = useState("wallet");
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string } | null>(null);
   const [viewNoteData, setViewNoteData] = useState<{name: string, comment: string} | null>(null);
 
   // Computations
-  const totalFunding = escrowData?.totalAmount || 0;
-  const escrowAmount = totalFunding; 
-  const feeAmount = totalFunding * 0.015; // Simulated 1.5% fee
+  const totalFunding = toNum(escrowData?.totalAmount);
+  const shortfall = Math.max(0, totalFunding - walletBalance);
 
   const deadlineDate = escrowData?.fundingDeadline ? new Date(escrowData.fundingDeadline) : null;
-  const daysRemaining = deadlineDate 
-    ? Math.max(0, Math.ceil((deadlineDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) 
-    : null;
-  const fundingDeadlineStr = deadlineDate ? deadlineDate.toLocaleDateString() : "No deadline set";
+  const deadlineInfo = (escrowData as any)?.fundingDeadlineInfo as
+      | { state: string; daysLeft: number | null }
+      | undefined;
+    const isOverdue = deadlineInfo?.state === "OVERDUE";
+    const daysRemaining: number | null = isOverdue
+      ? 0
+      : typeof deadlineInfo?.daysLeft === "number"
+        ? deadlineInfo.daysLeft
+        : deadlineDate
+          ? Math.max(0, Math.ceil((deadlineDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))
+          : null;
+  const fundingDeadlineStr = deadlineDate ? deadlineDate.toLocaleDateString() : "";
 
   // Check if ALL assigned collaborators have approved
-  const isFullyApproved = escrowData?.allocations?.length > 0 && escrowData?.allocations?.every(
+  const isFullyApproved = (escrowData?.allocations?.length ?? 0) > 0 && escrowData?.allocations?.every(
     (alloc: any) => alloc.approvalStatus === "APPROVED"
   );
 
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
   const PAYMENT_OPTIONS = [
     { label: `CollabDen Wallet (Bal: ${formatCurrency(walletBalance)})`, value: "wallet" }
   ];
 
   const runFundEscrow = async () => {
+    setActionError(null);
+    setActionSuccess(null);
     try {
       await fundMutation.mutateAsync(projectId);
       onActivateEscrow?.();
     } catch (error) {
-      console.error("Failed to activate escrow", error);
+      setActionError(getFriendlyMessage(error, "payments.escrowFund"));
     }
   };
 
@@ -120,16 +135,17 @@ export default function EscrowFundingSetup({
         await remindMutation.mutateAsync({ projectId, userId: collabId });
         setActionSuccess("Reminder sent successfully.");
       } catch (error: any) {
-        // Catch the 429 Too Many Requests from the backend
-        if (error?.response?.status === 429 || error?.message?.includes("429")) {
+        // 429 = one reminder per 24 hours
+        if (error?.response?.status === 429) {
           setActionError("You can only send one reminder every 24 hours.");
         } else {
-          setActionError(error.message || "Failed to send reminder.");
+          setActionError(getFriendlyMessage(error, "escrow.remind"));
         }
       }
     };
   
   const handleRemoveCollaborator = async (collabId: string) => {
+      setRemoveTarget(null);
       setActiveDropdownId(null);
       setActionError(null);
       setActionSuccess(null);
@@ -141,7 +157,7 @@ export default function EscrowFundingSetup({
         // because removing someone alters the total budget/allocations
         if (onReconfigure) onReconfigure();
       } catch (error: any) {
-        setActionError(error.message || "Failed to remove collaborator.");
+        setActionError(getFriendlyMessage(error, "escrow.removeCollaborator"));
       }
     };
 
@@ -185,11 +201,11 @@ export default function EscrowFundingSetup({
               <span className="font-raleway font-normal text-[11px] text-text-muted tracking-[1px] uppercase mb-3">
                 Total Funding Required
               </span>
-              <span className="font-raleway font-black text-[40px] text-white leading-none mb-3">
+              <span className="font-raleway font-black text-[30px] sm:text-[40px] text-white leading-none mb-3 break-all">
                 {formatCurrency(totalFunding)}
               </span>
               <span className="font-raleway font-normal text-[14px] text-text-muted">
-                {formatCurrency(escrowAmount)} escrow + {formatCurrency(feeAmount)} fee (1.5%)
+                Taken from your wallet and held in escrow.
               </span>
             </div>
             <div className="w-16 h-16 rounded-[20px] bg-primary-green/10 border border-primary-green/20 hidden sm:flex items-center justify-center">
@@ -210,30 +226,38 @@ export default function EscrowFundingSetup({
               />
             </div>
             
-            <div className="flex flex-col gap-3 mt-3">
-              <label className="font-raleway font-semibold text-[13px] text-text-muted tracking-[0.5px] uppercase">
-                Funding Deadline
-              </label>
-              <button className="w-full bg-black/15 border border-white/10 hover:border-white/20 transition-colors rounded-2xl p-4 flex items-center justify-between opacity-60">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
-                    <FiCalendar className="text-white/60" size={16} />
+            {deadlineDate && (
+              <div className="flex flex-col gap-3 mt-3">
+                <label className="font-raleway font-semibold text-[13px] text-text-muted tracking-[0.5px] uppercase">
+                  Funding Deadline
+                </label>
+                <div className="w-full bg-black/15 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
+                      <FiCalendar className="text-white/60" size={16} />
+                    </div>
+                    <span className="font-raleway font-semibold text-[15px] text-white">{fundingDeadlineStr}</span>
                   </div>
-                  <span className="font-raleway font-semibold text-[15px] text-white">{fundingDeadlineStr}</span>
+                  {daysRemaining !== null && (
+                    <span className={`font-raleway font-bold text-[13px] ${isOverdue || daysRemaining < 3 ? 'text-accent-pink' : 'text-accent-yellow'}`}>
+                      {isOverdue ? "Overdue" : `${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left`}
+                    </span>
+                  )}
                 </div>
-                {daysRemaining !== null && (
-                  <span className={`font-raleway font-bold text-[13px] ${daysRemaining < 3 ? 'text-accent-pink' : 'text-accent-yellow'}`}>
-                    {daysRemaining} days left
-                  </span>
-                )}
-              </button>
-            </div>
+              </div>
+            )}
           </div>
+
+          {isFullyApproved && shortfall > 0 && (
+            <p className="font-raleway text-[13px] text-accent-yellow mb-3">
+              Your wallet has {formatCurrency(walletBalance)}. You need {formatCurrency(shortfall)} more to fund this escrow.
+            </p>
+          )}
 
           <Button 
             variant="primary"
-            onClick={handleActivateEscrow}
-            disabled={fundMutation.isPending || walletBalance < totalFunding || !isFullyApproved}
+            onClick={shortfall > 0 && isFullyApproved && onFundWallet ? onFundWallet : handleActivateEscrow}
+            disabled={fundMutation.isPending || !isFullyApproved || (shortfall > 0 && !onFundWallet)}
             className="mt-auto w-full rounded-[20px] py-1.5 shadow-[0_4px_28px_rgba(115,191,68,0.25)] flex items-center justify-center gap-3 transition-all transform hover:scale-[1.01] active:scale-[0.99] disabled:transform-none disabled:shadow-none"
             icon={FiShield}
             iconPosition="left"
@@ -241,9 +265,11 @@ export default function EscrowFundingSetup({
             <span className="font-raleway font-black text-sm sm:text-[18px]">
               {!isFullyApproved 
                 ? "Awaiting Approvals" 
-                : fundMutation.isPending 
-                  ? "Activating..." 
-                  : `Fund Escrow Now ${formatCurrency(totalFunding)}`
+                : shortfall > 0
+                  ? "Add funds to wallet"
+                  : fundMutation.isPending 
+                    ? "Activating..." 
+                    : `Fund Escrow Now ${formatCurrency(totalFunding)}`
               }
             </span>
           </Button>
@@ -279,7 +305,8 @@ export default function EscrowFundingSetup({
                  <span className="text-white/50 text-[13px]">No collaborators allocated.</span>
               )}
               {escrowData?.allocations?.map((alloc: any) => {
-                const collabMeta = activeProject?.collaborators?.find((c: any) => c.userId === alloc.userId);
+                const allocUserId = alloc.userId ?? alloc.user?.id;
+                const collabMeta = activeProject?.collaborators?.find((c: any) => (c.userId ?? c.user?.id) === allocUserId);
                 const name = collabMeta?.user?.displayName || collabMeta?.user?.legalName || collabMeta?.user?.email || "Unknown";
                 const status = alloc.approvalStatus || "PENDING";
                 const isApproved = status === "APPROVED";
@@ -339,7 +366,7 @@ export default function EscrowFundingSetup({
                             )}
 
                             <button 
-                              onClick={() => handleRemoveCollaborator(alloc.userId)}
+                              onClick={() => { setActiveDropdownId(null); setRemoveTarget({ id: alloc.userId, name }); }}
                               className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[13px] text-accent-pink/80 hover:bg-accent-pink/10 hover:text-accent-pink transition-colors text-left"
                             >
                               <FiTrash2 size={14} />
@@ -402,6 +429,17 @@ export default function EscrowFundingSetup({
           Edit Terms
         </Button>
       </div>
+
+      <ConfirmationModal
+        isOpen={!!removeTarget}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => removeTarget && handleRemoveCollaborator(removeTarget.id)}
+        isLoading={removeMutation.isPending}
+        title="Remove collaborator"
+        variant="danger"
+        confirmText="Remove"
+        description={`${removeTarget?.name ?? "This collaborator"} will be taken off the escrow and their milestones will need to be reassigned. You'll go back to edit the terms.`}
+      />
 
       {/* View Note Modal Overlay */}
       {viewNoteData && (

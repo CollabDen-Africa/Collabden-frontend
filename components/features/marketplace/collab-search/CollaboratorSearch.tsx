@@ -4,10 +4,14 @@ import React, { useState, useEffect, useRef } from "react";
 import DirectoryFilters from "./DirectoryFilters";
 import CollaboratorCard from "./CollaboratorCard";
 import { FiSearch, FiChevronDown, FiFilter } from "react-icons/fi";
-import { useCollaborator } from "@/hooks/collaborator/useCollaborator";
+import { useCollaboratorDirectory } from "@/hooks/collaborator/useCollaboratorDirectory";
+import { usePublicConfig } from "@/hooks/config/usePublicConfig";
+import { getCollaboratorGenres } from "@/lib/collaborator-genres";
+import { buildDirectoryQuery, getCollaboratorName, getCollaboratorRole, getCollaboratorStats, getSortOptions } from "@/lib/collaborator-directory";
+import { Pagination } from "@/components/ui/Pagination";
+import { getFriendlyMessage } from "@/lib/error-messages";
 
 const ROLE_OPTIONS = ["All Genres", "Producers", "Engineers", "Vocalists", "Instrumentalists", "Songwriters", "Mix & Master"];
-const SORT_OPTIONS = ["Most relevant", "Highest Rated", "Most Projects", "Most Endorsed"];
 
 interface CollaboratorSearchProps {
   initialSearchQuery?: string;
@@ -29,13 +33,38 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
   const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const [sortBy, setSortBy] = useState("Most relevant");
-  const { useCollaborators } = useCollaborator();
-  const requestedRole = activeFilters.roles.find((role) => role !== "All Genres");
-  const { data: collaborators = [], isLoading, isError } = useCollaborators({
-    name: debouncedSearchQuery || undefined,
-    role: requestedRole,
-    openToCollaborate: activeFilters.availability.includes("Open to collaborate") ? "true" : "all",
+  const [page, setPage] = useState(1);
+
+  // Admin switches (ratings visible or not) come from GET /config
+  const { config } = usePublicConfig();
+  const ratingsVisible = config.marketplace.showCollaboratorRatings;
+  const SORT_OPTIONS = getSortOptions(ratingsVisible);
+
+  // Filters, sorting and paging all happen on the server
+  const query = buildDirectoryQuery({
+    search: debouncedSearchQuery,
+    availability: activeFilters.availability,
+    roles: activeFilters.roles,
+    rating: activeFilters.rating,
+    sortLabel: sortBy,
+    page,
+    ratingsVisible,
   });
+  const { data, isLoading, isError, error, isFetching } = useCollaboratorDirectory(query);
+  const collaborators = data?.collaborators ?? [];
+  const totalPages = data?.meta.totalPages ?? 1;
+  const totalItems = data?.meta.total ?? collaborators.length;
+
+  // Back to page 1 whenever a filter, the search or the sort changes
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchQuery, activeFilters, sortBy]);
+
+  // A sort that depends on ratings disappears when ratings get hidden
+  useEffect(() => {
+    if (!SORT_OPTIONS.includes(sortBy)) setSortBy("Most relevant");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ratingsVisible, sortBy]);
 
   // Refs for closing dropdowns on outside click
   const roleRef = useRef<HTMLDivElement>(null);
@@ -93,7 +122,6 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
     setIsRoleDropdownOpen(false);
   };
 
-  // Filters the Data
   const displayData = collaborators;
 
   // Determines current active role label for top button
@@ -147,7 +175,7 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
 
             {/* Role Dropdown Menu */}
             {isRoleDropdownOpen && (
-              <div className="absolute top-11.5 right-0 w-full lg:w-49.25 bg-black/25 backdrop-blur-lg border border-border-muted rounded-2xl overflow-hidden shadow-2xl z-50">
+              <div className="absolute top-11.5 right-0 w-full lg:w-49.25 bg-popover backdrop-blur-lg border border-border-muted rounded-2xl overflow-hidden shadow-2xl z-50">
                 {ROLE_OPTIONS.map((role) => (
                   <button
                     key={role}
@@ -172,6 +200,7 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
               <DirectoryFilters 
                 activeFilters={activeFilters} 
                 onToggleFilter={handleToggleFilter} 
+                hideRating={!ratingsVisible}
               />
             </div>
           </aside>
@@ -182,14 +211,14 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
             {/* Results Header */}
             <div className="flex flex-wrap items-center justify-between w-full max-w-280 gap-4">
               <h1 className="font-sans font-medium text-[24px] leading-7 text-white">
-                {displayData.length} Collaborators
+                {totalItems} Collaborators
               </h1>
 
               {/* Sort Dropdown Button */}
-              <div className="relative shrink-0" ref={sortRef}>
+              <div className="relative w-full sm:w-auto sm:shrink-0" ref={sortRef}>
                 <button 
                   onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
-                  className="h-8 px-5 bg-black/15 rounded-full flex items-center justify-center gap-2 hover:bg-white/20 transition-colors border border-white/5"
+                  className="h-8 w-full sm:w-auto px-5 bg-black/15 rounded-full flex items-center justify-between sm:justify-center gap-2 hover:bg-white/20 transition-colors border border-white/5"
                 >
                   <span className="font-sans font-medium text-[14px] leading-4 text-white/80">
                     {sortBy}
@@ -199,7 +228,7 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
 
                 {/* Sort Dropdown Menu */}
                 {isSortDropdownOpen && (
-                  <div className="absolute top-10 right-0 w-40 bg-black/25 backdrop-blur-lg border border-border-muted rounded-xl overflow-hidden shadow-2xl z-50">
+                  <div className="absolute top-10 left-0 right-0 sm:left-auto sm:w-40 bg-popover backdrop-blur-lg border border-border-muted rounded-xl overflow-hidden shadow-2xl z-50">
                     {SORT_OPTIONS.map((option) => (
                       <button
                         key={option}
@@ -220,7 +249,7 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
             </div>
 
             {/* Cards Grid */}
-            {isLoading ? <div className="w-full py-20 text-center text-white/60">Loading collaborators…</div> : isError ? <div className="w-full py-20 text-center text-red-300">Unable to load collaborators.</div> : displayData.length === 0 ? (
+            {isLoading ? <div className="w-full py-20 text-center text-white/60">Loading collaborators…</div> : isError ? <div className="w-full py-20 text-center text-red-300">{getFriendlyMessage(error, "collaborators.search")}</div> : displayData.length === 0 ? (
               <div className="w-full py-20 text-center bg-black/30 backdrop-blur-md rounded-[30px] border border-white/5">
                 <p className="text-white/60">No collaborators found matching your exact filters.</p>
                 <button 
@@ -236,8 +265,21 @@ export default function CollaboratorSearch({ initialSearchQuery = "", initialRol
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 gap-y-6 w-full">
                 {displayData.map((creator) => (
-                  <CollaboratorCard key={creator.id} userId={creator.id} name={creator.displayName || creator.legalName || creator.email.split("@")[0]} role={creator.experience || "Collaborator"} bio={creator.bio || "No bio provided."} genres={creator.genres || []} image={creator.avatarUrl || undefined} openToCollaborate={creator.openToCollaborate} isVerified={Boolean(creator.identityVerified || creator.isVerified)} />
+                  <CollaboratorCard key={creator.id} userId={creator.id} name={getCollaboratorName(creator)} role={getCollaboratorRole(creator)} bio={creator.bio || "No bio provided."} genres={getCollaboratorGenres(creator)} image={creator.avatarUrl || undefined} openToCollaborate={creator.openToCollaborate} isVerified={Boolean(creator.identityVerified || creator.isVerified)} stats={getCollaboratorStats(creator)} />
                 ))}
+              </div>
+            )}
+
+            {totalPages > 1 && (
+              <div className={`w-full transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+                <Pagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                  currentItemsCount={collaborators.length}
+                  totalItems={totalItems}
+                  itemName="collaborators"
+                />
               </div>
             )}
 

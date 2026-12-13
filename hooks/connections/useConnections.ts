@@ -31,7 +31,7 @@ export const useConnections = () => {
       queryClient.invalidateQueries({ queryKey: ['connections', 'list'] });
       queryClient.invalidateQueries({ queryKey: ['collaborators'] });
     },
-    meta: { errorContext: 'connections.send' },
+    meta: { errorContext: 'connections.send', toast: false },
   });
 
   // 4. Mutation to respond (Accept/Reject) to a connection request

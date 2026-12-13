@@ -2,9 +2,9 @@
 
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
 import Avatar from "@/components/ui/Avatar";
 import { usePayment } from "@/hooks/payment/usePayment";
+import { formatMoney } from "@/lib/format-money";
 
 
 interface EscrowAllocationsSetupProps {
@@ -29,7 +29,7 @@ export default function EscrowAllocationsSetup({
   const { data: walletData } = useWallet();
   const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
   
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
 
   return (
     <div>
@@ -39,7 +39,7 @@ export default function EscrowAllocationsSetup({
             Allocate Payments
           </h2>
           <p className="font-raleway font-normal text-[14px] text-text-muted/80">
-            Define how project funds will be distributed among collaborators.
+            A summary of what each collaborator will be paid, worked out from the milestones you assigned. To change an amount, go back and edit the milestone.
           </p>
         </div>
 
@@ -78,6 +78,11 @@ export default function EscrowAllocationsSetup({
 
         {/* Collaborators Allocation */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          {allocations.list.length === 0 && (
+            <p className="font-raleway text-[13px] text-text-muted col-span-full">
+              No collaborators to pay yet. Invite collaborators to the project, then assign them to milestones.
+            </p>
+          )}
           {allocations.list.map((collab) => (
             <div key={collab.id} className="bg-black/15 border border-white/5 rounded-[30px] p-5 flex flex-col backdrop-blur-md">
               
@@ -97,22 +102,20 @@ export default function EscrowAllocationsSetup({
 
                 <div className="flex flex-col items-start sm:items-end text-right mt-3 sm:mt-0">
                   <span className="font-raleway font-normal text-[12px] text-text-muted/80">
-                    Schedule
+                    Milestones
                   </span>
                   <span className="font-raleway font-semibold text-[12px] text-white/60 mt-0.5">
-                    {collab.schedule}
+                    {collab.milestoneCount ?? 0}
                   </span>
                 </div>
               </div>
 
-              {/* Amount Input */}
-              <div className="mb-3">
-                <Input 
-                  label={`Allocation Amount (${currencySymbol})`}
-                  defaultValue={collab.amount}
-                  variant="glass"
-                  className="font-normal"
-                />
+              {/* Amount (read-only: it is the sum of this person's milestones) */}
+              <div className="mb-3 flex flex-col gap-1">
+                <span className="font-raleway font-semibold text-[13px] text-white/70">Allocation</span>
+                <div className="bg-white/5 border border-white/10 rounded-full px-4 py-3 font-raleway font-bold text-[15px] text-white">
+                  {formatCurrency(collab.amount)}
+                </div>
               </div>
 
               {/* Share Percentage Indicator */}
@@ -154,9 +157,8 @@ export default function EscrowAllocationsSetup({
           {/* Setup Progress Indicators */}
           <div className="hidden sm:flex items-center gap-1.5">
             <div className="w-1.75 h-1.75 bg-primary-green rounded-full" />
-            <div className="w-6.75 h-1.75 bg-primary-green rounded-full" />
             <div className="w-1.75 h-1.75 bg-primary-green rounded-full" />
-            <div className="w-1.75 h-1.75 bg-white/10 rounded-full" />
+            <div className="w-6.75 h-1.75 bg-primary-green rounded-full" />
             <div className="w-1.75 h-1.75 bg-white/10 rounded-full" />
             <div className="w-1.75 h-1.75 bg-white/10 rounded-full" />
           </div>
@@ -164,7 +166,8 @@ export default function EscrowAllocationsSetup({
           <Button 
             variant="primary"
             onClick={onContinueToReview}
-            className="rounded-full shadow-btn-primary"
+            disabled={allocations.list.every((c: any) => !(c.amount > 0))}
+            className="rounded-full shadow-btn-primary disabled:opacity-50"
             icon={FiArrowRight}
             iconPosition="right"
           >

@@ -172,6 +172,7 @@ export const API_ENDPOINTS = {
     LIST: `${API_BASE_URL}/api/v1/notifications`,
     READ_ALL: `${API_BASE_URL}/api/v1/notifications/read-all`,
     READ_ONE: (id: string) => `${API_BASE_URL}/api/v1/notifications/${id}/read`,
+    CLEAR: `${API_BASE_URL}/api/v1/notifications/clear`,
   },
   PROJECTS: {
     LIST: `${API_BASE_URL}/api/v1/projects`,
@@ -253,6 +254,7 @@ export const API_ENDPOINTS = {
   PAYMENTS: {
     WALLET: `${API_BASE_URL}/api/v1/payments/wallet`,
     TRANSACTIONS: `${API_BASE_URL}/api/v1/payments/transactions`,
+    EARNINGS: `${API_BASE_URL}/api/v1/payments/earnings`,
     FUND_INITIALIZE: `${API_BASE_URL}/api/v1/payments/fund/initialize`,
     FUND_VERIFY: `${API_BASE_URL}/api/v1/payments/fund/verify`,
     BANKS: `${API_BASE_URL}/api/v1/payments/banks`,
@@ -338,6 +340,7 @@ export const PROXY_ENDPOINTS = {
     LIST: '/notifications',
     READ_ALL: '/notifications/read-all',
     READ_ONE: (id: string) => `/notifications/${id}/read`,
+    CLEAR: '/notifications/clear',
   },
   PROJECTS: {
     LIST: '/projects',
@@ -367,6 +370,16 @@ export const PROXY_ENDPOINTS = {
     CANCEL_APPLICATION: (applicationId: string) => `/projects/applications/${applicationId}/cancel`,
     MY_APPLICATIONS: `/projects/applications/my-applications`,
     COMPLETE: (id: string) => `/projects/${id}/complete`,
+    ACTIVITIES_CLEAR: (id: string) => `/projects/${id}/activities/clear`,
+  },
+  FEEDBACK: {
+    SUBMIT: '/feedback',
+    MINE: '/feedback/mine',
+  },
+  FEATURE_REQUESTS: {
+    LIST: '/feature-requests',
+    DETAIL: (id: string) => `/feature-requests/${id}`,
+    VOTE: (id: string) => `/feature-requests/${id}/vote`,
   },
   USER_SPACE: {
     LIST: '/user/space',
@@ -453,6 +466,7 @@ export const PROXY_ENDPOINTS = {
   PAYMENTS: {
     WALLET: '/payments/wallet',
     TRANSACTIONS: '/payments/transactions',
+    EARNINGS: '/payments/earnings',
     FUND_INITIALIZE: '/payments/fund/initialize',
     FUND_VERIFY: '/payments/fund/verify',
     BANKS: '/payments/banks',

@@ -8,28 +8,22 @@ import {
   FiShield, 
   FiLock, 
   FiCheckCircle, 
-  FiClock
+  FiClock,
+  FiAlertCircle
 } from "react-icons/fi";
 import { IoWalletOutline } from "react-icons/io5";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
 import InfoTooltip from "@/components/ui/InfoTooltip";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { usePayment } from "@/hooks/payment/usePayment";
 import { useEscrow } from "@/hooks/escrow/useEscrow";
+import { getFriendlyMessage } from "@/lib/error-messages";
+import { formatMoney, toNum } from "@/lib/format-money";
 
 interface FundWalletSetupProps {
   onContinue?: () => void;
 }
-
-const BANK_OPTIONS = [
-  { label: "Guaranty Trust Bank", value: "gtb" },
-  { label: "Zenith Bank", value: "zenith" },
-  { label: "First Bank", value: "first" },
-  { label: "Access Bank", value: "access" },
-  { label: "UBA", value: "uba" }
-];
 
 export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
   const { activeProject } = useWorkspace();
@@ -43,13 +37,12 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
   const { data: escrowData } = useProjectEscrow(projectId);
   
   const [paymentMethod, setPaymentMethod] = useState<"card" | "bank" | "ussd">("card");
-  const [selectedBank, setSelectedBank] = useState("");
-  const [selectedUssdBank, setSelectedUssdBank] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [fundingAmount, setFundingAmount] = useState<string>("");
   
-    const currentBalance = walletData?.balance || 0;
+    const currentBalance = toNum(walletData?.balance);
     const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
-    const requiredTotal = activeProject?.budget ? Number(activeProject.budget) : (escrowData?.totalAmount || 0);
+    const requiredTotal = activeProject?.budget ? toNum(activeProject.budget) : toNum(escrowData?.totalAmount);
     
     const deficit = requiredTotal > currentBalance ? requiredTotal - currentBalance : 0;
     
@@ -60,12 +53,20 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
       }
     }, [deficit, fundingAmount]);
   
-    const numFundingAmount = Number(fundingAmount) || 0;
+    const numFundingAmount = toNum(fundingAmount);
     const newBalance = currentBalance + numFundingAmount;
-    const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+    const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
+
+    // digits and one decimal point only
+    const cleanAmount = (raw: string) => {
+      const v = raw.replace(/[^\d.]/g, "");
+      const [whole, ...rest] = v.split(".");
+      return rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole;
+    };
   
     const handleFundWallet = async () => {
       if (numFundingAmount <= 0) return;
+      setError(null);
       try {
         const payloadMethod = paymentMethod === "card" ? "card" : paymentMethod === "ussd" ? "ussd" : "banktransfer";
 
@@ -87,7 +88,7 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
           onContinue?.();
         }
       } catch (error) {
-        console.error("Funding failed:", error);
+        setError(getFriendlyMessage(error, "payments.fundWallet"));
       }
     };
   
@@ -132,7 +133,7 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                   </div>
                   <div className="flex flex-col">
                     <span className="font-raleway font-normal text-[10px] text-text-muted uppercase tracking-[1px]">CollabDen Wallet</span>
-                    <span className="font-raleway font-black text-[16px] md:text-[18px] text-white">{formatCurrency(currentBalance)}</span>
+                    <span className="font-raleway font-black text-[16px] md:text-[18px] text-white break-all">{formatCurrency(currentBalance)}</span>
                   </div>
                 </div>
                 <div className="flex flex-col items-end">
@@ -164,8 +165,9 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                 
                 <Input 
                   variant="glass" 
-                  defaultValue={fundingAmount.toLocaleString()}
-                  onChange={(e) => setFundingAmount(e.target.value)}
+                  value={fundingAmount}
+                  inputMode="decimal"
+                  onChange={(e) => { setFundingAmount(cleanAmount(e.target.value)); setError(null); }}
                   className="pl-9 font-bold text-[16px]"
                 >
                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-raleway font-semibold text-[16px] text-text-muted">
@@ -173,7 +175,7 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                    </span>
                 </Input>
                 <span className="font-raleway font-normal text-[12px] md:text-[13px] text-text-muted/80">
-                  Recommended: {formatCurrency(deficit)} (escrow + 1.5% fee)
+                  {deficit > 0 ? `Recommended: ${formatCurrency(deficit)} (escrow + 1.5% fee) to cover the project budget` : "Your wallet already covers the project budget."}
                 </span>
               </div>
             </div>
@@ -206,18 +208,6 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                   </div>
                 </div>
 
-                {/* Card Form */}
-                {paymentMethod === "card" && (
-                  <div className="flex flex-col gap-4 px-2.5 md:px-4.5 pt-2 pb-3 animate-fade-in">
-                    <Input label="CARD NUMBER" placeholder="0000 0000 0000 0000" variant="glass" />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input label="EXPIRY DATE" placeholder="MM / YY" variant="glass" />
-                      <Input label="CVV" type="password" placeholder="***" variant="glass" />
-                    </div>
-                    <Input label="CARDHOLDER NAME" placeholder="As on card" variant="glass" />
-                  </div>
-                )}
-
                 {/* Bank Transfer Option */}
                 <div 
                   onClick={() => setPaymentMethod("bank")}
@@ -238,26 +228,6 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                     {paymentMethod === "bank" && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </div>
                 </div>
-
-                {/* Bank Form (Expands) */}
-                {paymentMethod === "bank" && (
-                  <div className="flex flex-col gap-4 px-2.5 md:px-4.5 pt-2 pb-3 animate-fade-in relative z-50">
-                    <Select 
-                      label="Select Your Bank" 
-                      options={BANK_OPTIONS} 
-                      value={selectedBank} 
-                      onChange={setSelectedBank} 
-                      variant="glass" 
-                    />
-                    {selectedBank && (
-                      <div className="bg-white/5 border border-white/10 rounded-4 p-4 flex flex-col gap-1 animate-fade-in">
-                         <span className="font-raleway text-text-muted text-[12px]">Please transfer {formatCurrency(numFundingAmount)} to:</span>
-                         <span className="font-raleway text-white font-bold text-[24px] tracking-widest">0123456789</span>
-                         <span className="font-raleway text-white/80 text-[14px]">CollabDen Escrow ({BANK_OPTIONS.find(b => b.value === selectedBank)?.label})</span>
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 {/* USSD Option */}
                 <div 
@@ -280,24 +250,9 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
                   </div>
                 </div>
 
-                {/* USSD Form */}
-                {paymentMethod === "ussd" && (
-                  <div className="flex flex-col gap-4 px-2.5 md:px-4.5 pt-2 pb-3 z-50 relative animate-fade-in">
-                    <Select 
-                      label="Select Your Bank to Generate Code" 
-                      options={BANK_OPTIONS} 
-                      value={selectedUssdBank} 
-                      onChange={setSelectedUssdBank} 
-                      variant="glass" 
-                    />
-                    {selectedUssdBank && (
-                      <div className="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col items-center justify-center gap-2 animate-fade-in text-center">
-                         <span className="font-raleway text-white/50 text-[12px]">Dial this code to complete payment:</span>
-                         <span className="font-raleway text-primary-green font-black text-[22px] tracking-widest">*737*1*{numFundingAmount}#</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <p className="font-raleway text-[12px] text-text-muted/80 px-1">
+                  You&apos;ll enter your card, bank or USSD details on Flutterwave&apos;s secure payment page. We never see or store them.
+                </p>
 
               </div>
             </div>
@@ -306,6 +261,13 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
             <div className="flex lg:hidden w-full mt-2 mb-2">
               <PaymentSummaryBox />
             </div>
+
+            {error && (
+              <div className="w-full bg-red-500/10 border border-red-500/30 rounded-[20px] p-4 flex items-start gap-3">
+                <FiAlertCircle className="text-red-400 shrink-0 mt-0.5" size={18} />
+                <span className="font-raleway font-medium text-[13px] text-red-200">{error}</span>
+              </div>
+            )}
 
             {/* Submit Button */}
             <Button 
@@ -339,7 +301,7 @@ export default function FundWalletSetup({ onContinue }: FundWalletSetupProps) {
               </div>
               <div className="flex items-center gap-3">
                 <FiLock className="text-primary-green" size={16} />
-                <span className="font-raleway font-normal text-[13px] text-text-muted/90">256-bit encryption</span>
+                <span className="font-raleway font-normal text-[13px] text-text-muted/90">Encrypted checkout</span>
               </div>
               <div className="flex items-center gap-3">
                 <FiCheckCircle className="text-primary-green" size={16} />

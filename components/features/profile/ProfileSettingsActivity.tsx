@@ -57,7 +57,7 @@ export default function ProfileSettingsActivity() {
         <h1 className="font-raleway font-semibold text-[26.4px] leading-8.5 text-white">
           Activity & Sessions
         </h1>
-        <p className="font-raleway font-normal text-[20.5px] leading-7.25 text-text-muted">
+        <p className="font-raleway font-normal text-base sm:text-[20.5px] leading-6 sm:leading-7.25 text-text-muted">
           Monitor where you&apos;re signed in and your recent account activity
         </p>
       </div>
@@ -65,11 +65,11 @@ export default function ProfileSettingsActivity() {
       {/* Active Sessions Card */}
       <div className="w-full bg-white/10 border border-white/10 rounded-[35px] flex flex-col backdrop-blur-md overflow-hidden">
         {/* Card Header */}
-        <div className="px-8.75 py-5.75 border-b-[1.6px] border-white/5 flex flex-row items-center justify-between">
-          <span className="font-raleway font-medium text-[20.5px] text-white">
+        <div className="px-5 sm:px-8.75 py-5 sm:py-5.75 border-b-[1.6px] border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="font-raleway font-medium text-lg sm:text-[20.5px] text-white">
             Active Sessions
           </span>
-          <button className="font-inter font-medium text-[17.6px] text-accent-red-alt hover:text-red-400 transition-colors">
+          <button className="self-start sm:self-auto font-inter font-medium text-[15px] sm:text-[17.6px] text-accent-red-alt hover:text-red-400 transition-colors">
             Sign Out All Other Devices
           </button>
         </div>
@@ -83,14 +83,14 @@ export default function ProfileSettingsActivity() {
             return (
               <div
                 key={session.id}
-                className={`flex flex-row items-center justify-between px-8.75 py-5.75 ${
+                className={`flex flex-row items-center justify-between gap-3 px-5 sm:px-8.75 py-5 sm:py-5.75 ${
                   !isLast ? "border-b-[1.6px] border-white/5" : ""
                 }`}
               >
-                <div className="flex items-center gap-[23.5px]">
+                <div className="flex items-center gap-4 sm:gap-[23.5px] min-w-0">
                   {/* Device Icon */}
                   <div
-                    className={`w-[58.6px] h-[58.6px] rounded-[23.5px] flex items-center justify-center shrink-0 border ${
+                    className={`w-12 h-12 sm:w-[58.6px] sm:h-[58.6px] rounded-[18px] sm:rounded-[23.5px] flex items-center justify-center shrink-0 border ${
                       session.current
                         ? "bg-primary-green/20 border-primary-green/50 text-primary-green"
                         : "bg-black/50 border-border-muted/50 text-white"
@@ -100,20 +100,20 @@ export default function ProfileSettingsActivity() {
                   </div>
 
                   {/* Session Details */}
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-3 mb-0.75">
-                      <span className="font-raleway font-medium text-[20.5px] text-white">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-0.75">
+                      <span className="font-raleway font-medium text-lg sm:text-[20.5px] text-white">
                         {session.device}
                       </span>
                       {session.current && (
-                        <div className="bg-primary-green/30 border border-primary-green rounded-full px-2.5 py-0.5 flex items-center justify-center">
+                        <div className="bg-primary-green/30 border border-primary-green rounded-full px-2.5 py-0.5 flex items-center justify-center shrink-0">
                           <span className="font-raleway text-[10px] tracking-wider text-white/75">
                             Current
                           </span>
                         </div>
                       )}
                     </div>
-                    <span className="font-raleway font-normal text-[17.6px] text-white/50">
+                    <span className="font-raleway font-normal text-[14px] sm:text-[17.6px] text-white/50 break-words">
                       {session.browser}
                     </span>
                     <span className="font-raleway font-normal text-[14.7px] text-white/50 mt-0.5">
@@ -138,14 +138,14 @@ export default function ProfileSettingsActivity() {
 
       <div className="w-full bg-white/10 border border-white/10 rounded-[35px] flex flex-col backdrop-blur-md overflow-hidden mt-4">
         {/* Card Header */}
-        <div className="px-8.75 py-5.75 border-b-[1.6px] border-white/5">
-          <span className="font-raleway font-medium text-[20.5px] text-white/90">
+        <div className="px-5 sm:px-8.75 py-5 sm:py-5.75 border-b-[1.6px] border-white/5">
+          <span className="font-raleway font-medium text-lg sm:text-[20.5px] text-white/90">
             Activity Log
           </span>
         </div>
 
         {/* Log List */}
-        <div className="flex flex-col py-6 px-8.75 text-white/50 text-sm">
+        <div className="flex flex-col py-6 px-5 sm:px-8.75 text-white/50 text-sm">
           No recent security events logged for this session.
         </div>
       </div>

@@ -23,8 +23,8 @@ export default function ProfileCompletion({
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
   
   return (
-    <div className="w-full h-20.5 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-between px-5 backdrop-blur-md">
-      <div className="flex items-center gap-4">
+    <div className="w-full min-h-20.5 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-between px-4 sm:px-5 backdrop-blur-md">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {/* Circular Progress Ring */}
         <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
                   <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -58,7 +58,7 @@ export default function ProfileCompletion({
                 </div>
         
                 {/* Dynamic Text */}
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-raleway font-semibold text-[14px] text-white">
                     Profile Completion — {percentage}%
                   </span>
@@ -67,7 +67,7 @@ export default function ProfileCompletion({
                   </span>
         </div>
       </div>
-      <button onClick={onEdit} className="flex items-center gap-1 bg-primary-green/20 hover:bg-primary-green/30 transition-colors rounded-full px-3 py-1 border border-primary-green/50">
+      <button onClick={onEdit} className="shrink-0 flex items-center gap-1 bg-primary-green/20 hover:bg-primary-green/30 transition-colors rounded-full px-3 py-1 border border-primary-green/50">
         <FiEdit3 className="text-primary-green" size={12} />
         <span className="font-semibold text-[12px] text-primary-green">Edit</span>
       </button>

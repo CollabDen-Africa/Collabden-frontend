@@ -29,9 +29,19 @@ export const useNotifications = () => {
     meta: { errorContext: 'notifications.markRead', toast: false },
   });
 
+  // Clear selected or all notifications
+  const useClearNotifications = () => useMutation({
+    mutationFn: (params: { ids: string[] } | { all: true }) => notificationService.clear(params),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+
   return {
     useAllNotifications,
     useMarkAllRead,
     useMarkOneRead,
+    useClearNotifications,
   };
 };

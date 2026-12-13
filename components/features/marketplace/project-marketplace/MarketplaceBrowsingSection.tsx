@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from 'next/navigation';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FiFilter, FiChevronDown, FiGrid, FiList } from 'react-icons/fi';
@@ -11,6 +10,7 @@ import { ProjectGridCard } from './ui-parts/ProjectGridCard';
 import { ApplicationModalManager } from './application-modal/ApplicationModalManager';
 import { ProjectSummaryModal } from './ProjectSummaryModal';
 import { Pagination } from '@/components/ui/Pagination';
+import { ROLE_FILTER_OPTIONS, COMPENSATION_OPTIONS, TIMELINE_OPTIONS, QUICK_OPTIONS, type ProjectFilters } from '@/lib/marketplace-project-filters';
 
 interface Project {
   id: string;
@@ -40,31 +40,31 @@ interface Meta {
   totalPages: number;
 }
 
-// Only backend-supported filter keys live in this component now.
-// compensationType / status / timeline / experience / quickOptions are sidebar-only
-// UI state until the backend adds support for them.
+// Roles, compensation, timeline and deadline run in the browser (see lib/marketplace-project-filters.ts).
+// Project status, experience level and escrow-protected were removed: the backend has no data for them yet.
 const FILTER_CATEGORIES = [
-  { title: 'Role Needed', key: 'roles' as const, options: ['Vocalist', 'Mixing Engineer', 'Mastering Engineer', 'Beatmaker', 'Composer', 'Session Guitar', 'Sound Designer'] },
-  { title: 'Project Status', key: 'status' as const, options: ['Accepting Pitches', 'In Progress', 'Almost Full'] },
-  { title: 'Compensation', key: 'compensationType' as const, options: ['Paid / Budget', 'Royalty Split', 'Unpaid / Collab'] },
-  { title: 'Timeline', key: 'timeline' as const, options: ['< 1 Month', '1-3 Months', '3-6 Months', 'Long-term'] },
-  { title: 'Experience Level', key: 'experience' as const, options: ['Beginner', 'Intermediate', 'Expert'] },
-  { title: 'Quick Options', key: 'quickOptions' as const, options: ['Escrow Protected', 'Deadline Soon'] },
+  { title: 'Role Needed', key: 'roles' as const, options: ROLE_FILTER_OPTIONS },
+  { title: 'Compensation', key: 'compensation' as const, options: COMPENSATION_OPTIONS },
+  { title: 'Timeline', key: 'timeline' as const, options: TIMELINE_OPTIONS },
+  { title: 'Quick Options', key: 'quick' as const, options: QUICK_OPTIONS },
 ];
 
 interface BrowsingSectionProps {
   projects: Project[];
   meta: Meta;
   isLoading?: boolean;
-  // Filter state owned by parent (wired to backend query)
+  // Filter state owned by parent 
   selectedGenre: string;
-  onClearGenre: () => void;
-  selectedRoles: string[];
-  onRoleToggle: (role: string) => void;
+  filters: ProjectFilters;
+  onToggleFilter: (key: keyof ProjectFilters, option: string) => void;
+  onClearAll: () => void;
   sortBy: string;
   onSortChange: (sort: string) => void;
   currentPage: number;
   onPageChange: (page: number) => void;
+  /** A project something else asked to open (carousel, shared link). Owners/collaborators go to the workspace, everyone else gets the summary. */
+  requestedProject?: Project | null;
+  onRequestHandled?: () => void;
 }
 
 export default function MarketplaceBrowsingSection({
@@ -72,13 +72,15 @@ export default function MarketplaceBrowsingSection({
   meta,
   isLoading,
   selectedGenre: _selectedGenre,
-  onClearGenre,
-  selectedRoles,
-  onRoleToggle,
+  filters,
+  onToggleFilter,
+  onClearAll,
   sortBy,
   onSortChange,
   currentPage,
   onPageChange,
+  requestedProject,
+  onRequestHandled,
 }: BrowsingSectionProps) {
   const router = useRouter();
 
@@ -88,54 +90,22 @@ export default function MarketplaceBrowsingSection({
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [applyingProject, setApplyingProject] = useState<Project | null>(null);
   const [viewingSummaryProject, setViewingSummaryProject] = useState<Project | null>(null);
-  const [hasAutoOpened, setHasAutoOpened] = useState(false);
 
-  const searchParams = useSearchParams();
-  const urlProjectId = searchParams.get('projectId');
-
-  // Auto-open the Project Summary Modal if the URL contains a projectId
+  // Open the project the parent asked for (featured carousel / shared link)
   React.useEffect(() => {
-    if (urlProjectId && projects.length > 0 && !hasAutoOpened) {
-      const projectToOpen = projects.find((p) => p.id === urlProjectId);
-      if (projectToOpen) {
-        setViewingSummaryProject(projectToOpen);
-        setHasAutoOpened(true);
-      }
-    }
-  }, [urlProjectId, projects, hasAutoOpened]);
-
-  // Bridge selectedRoles → FilterSidebar's expected shape.
-  // Other filter keys are kept as local UI state but not yet wired to the backend.
-  const [localFilters, setLocalFilters] = useState({
-    status: [] as string[],
-    compensationType: [] as string[],
-    timeline: [] as string[],
-    experience: [] as string[],
-    quickOptions: [] as string[],
-  });
+    if (!requestedProject) return;
+    if (requestedProject.isOwner) router.push(`/workspace?projectId=${requestedProject.id}`);
+    else setViewingSummaryProject(requestedProject);
+    onRequestHandled?.();
+  }, [requestedProject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCheckboxToggle = (categoryKey: string, option: string) => {
-    if (categoryKey === 'roles') {
-      onRoleToggle(option);
-      return;
-    }
-    setLocalFilters((prev) => {
-      const key = categoryKey as keyof typeof localFilters;
-      const current = prev[key];
-      return {
-        ...prev,
-        [key]: current.includes(option) ? current.filter((i) => i !== option) : [...current, option],
-      };
-    });
+    onToggleFilter(categoryKey as keyof ProjectFilters, option);
   };
 
-  const clearAllFilters = () => {
-    onClearGenre();
-    setLocalFilters({ status: [], compensationType: [], timeline: [], experience: [], quickOptions: [] });
-  };
+  const clearAllFilters = onClearAll;
 
-  // Sidebar receives a unified filters shape
-  const sidebarFilters = { roles: selectedRoles, genre: [] as string[], ...localFilters };
+  const sidebarFilters = { ...filters, genre: [] as string[] };
 
   const totalPages = meta.totalPages || 1;
   const totalItems = meta.total || 0;
@@ -189,7 +159,7 @@ export default function MarketplaceBrowsingSection({
               {isLoading ? (
                 <span className="text-white/40">Loading…</span>
               ) : (
-                <><span className="text-white font-medium">{totalItems}</span> projects found</>
+                <><span className="text-white font-medium">{totalItems}</span> {totalItems === 1 ? 'project' : 'projects'} found</>
               )}
             </p>
 
@@ -205,8 +175,8 @@ export default function MarketplaceBrowsingSection({
                 </button>
 
                 {isSortOpen && (
-                  <div className="absolute right-0 top-11 w-44 bg-popover border border-border-muted/30 backdrop-blur-sm rounded-[15px] shadow-xl z-20 py-2">
-                    {['Most Relevant', 'Newest', 'Highest Budget'].map((option) => (
+                  <div className="absolute right-0 top-11 w-44 bg-popover border border-border-muted/30 backdrop-blur-sm rounded-[15px] shadow-xl z-50 py-2">
+                    {['Most Relevant', 'Newest', 'Highest Budget', 'Deadline Soonest'].map((option) => (
                       <button
                         key={option}
                         onClick={() => { onSortChange(option); setIsSortOpen(false); }}

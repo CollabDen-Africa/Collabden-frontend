@@ -1,8 +1,10 @@
 "use client";
 
-import React from "react";
-import { FiX, FiCheckCircle, FiFileText, FiMessageSquare, FiUser, FiActivity } from "react-icons/fi";
+import React, { useEffect, useState } from "react";
+import { FiX, FiCheckCircle, FiFileText, FiMessageSquare, FiUser, FiActivity, FiCheck } from "react-icons/fi";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useClearProjectActivities } from "@/hooks/projects/useClearProjectActivities";
+import { getFriendlyMessage } from "@/lib/error-messages";
 
 interface ActivityPanelProps {
   isOpen: boolean;
@@ -47,6 +49,64 @@ export default function ActivityPanel({ isOpen, onClose }: ActivityPanelProps) {
   
   // Fallback to activeProject if projectDetails hasn't loaded yet
   const activities = projectDetails?.activities || activeProject?.activities || [];
+  const projectId: string = projectDetails?.id || activeProject?.id || "";
+
+  const clearMutation = useClearProjectActivities(projectId);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
+
+  const resetClearUi = () => {
+    setSelectMode(false);
+    setSelected(new Set());
+    setConfirmAll(false);
+    setClearError(null);
+  };
+
+  // Start fresh when the panel closes or the user switches project
+  useEffect(() => {
+    if (!isOpen) resetClearUi();
+  }, [isOpen]);
+  useEffect(() => {
+    resetClearUi();
+  }, [projectId]);
+
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const allSelected = activities.length > 0 && selected.size === activities.length;
+
+  const handleClearSelected = async () => {
+    if (!selected.size || !projectId) return;
+    setClearError(null);
+    try {
+      const ids = Array.from(selected);
+      // The API accepts at most 100 ids per request
+      for (let i = 0; i < ids.length; i += 100) {
+        await clearMutation.mutateAsync({ ids: ids.slice(i, i + 100) });
+      }
+      resetClearUi();
+    } catch (err) {
+      setClearError(getFriendlyMessage(err, "activities.clear"));
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!projectId) return;
+    setClearError(null);
+    try {
+      await clearMutation.mutateAsync({ all: true });
+      resetClearUi();
+    } catch (err) {
+      setClearError(getFriendlyMessage(err, "activities.clear"));
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -70,6 +130,79 @@ export default function ActivityPanel({ isOpen, onClose }: ActivityPanelProps) {
           Activity
         </h2>
         
+        {activities.length > 0 && (
+          <div className="flex flex-col gap-2 mb-4 px-1 shrink-0">
+            {selectMode ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelected(allSelected ? new Set() : new Set(activities.map((a: any) => a.id)))}
+                  className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/70 text-[11px] font-sans font-medium hover:bg-white/10 transition-colors"
+                >
+                  {allSelected ? "Deselect all" : "Select all"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearSelected}
+                  disabled={!selected.size || clearMutation.isPending}
+                  className="px-3 py-1 rounded-full bg-accent-red/15 border border-accent-red/30 text-accent-red-alt text-[11px] font-sans font-semibold hover:bg-accent-red/25 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {clearMutation.isPending ? "Clearing…" : `Clear (${selected.size})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetClearUi}
+                  className="px-3 py-1 rounded-full text-white/50 text-[11px] font-sans font-medium hover:text-white transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : confirmAll ? (
+              <div className="flex flex-col gap-2 rounded-xl bg-accent-red/10 border border-accent-red/25 p-3">
+                <span className="font-sans text-[12px] text-white/80">
+                  Clear all {activities.length} activities from your feed? Other members will still see them.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    disabled={clearMutation.isPending}
+                    className="px-3 py-1 rounded-full bg-accent-red/20 border border-accent-red/40 text-accent-red-alt text-[11px] font-sans font-semibold hover:bg-accent-red/30 transition-colors disabled:opacity-50"
+                  >
+                    {clearMutation.isPending ? "Clearing…" : "Yes, clear all"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmAll(false)}
+                    disabled={clearMutation.isPending}
+                    className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/60 text-[11px] font-sans font-medium hover:bg-white/10 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectMode(true)}
+                  className="text-white/50 hover:text-white text-[11px] font-sans font-medium transition-colors"
+                >
+                  Select
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmAll(true)}
+                  className="text-white/50 hover:text-accent-red-alt text-[11px] font-sans font-medium transition-colors"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
+            {clearError && <span className="font-sans text-[11px] text-red-400">{clearError}</span>}
+          </div>
+        )}
+
         <div className="flex-1 flex flex-col w-full overflow-y-auto custom-scrollbar pr-1 pb-6 lg:pb-2">
           {activities.length === 0 ? (
             <div className="flex-1 flex flex-col justify-center items-center text-center">
@@ -84,11 +217,25 @@ export default function ActivityPanel({ isOpen, onClose }: ActivityPanelProps) {
                 const { icon: Icon, color, bg } = getActionConfig(activity.action);
                 
                 return (
-                  <div key={activity.id} className="flex gap-3.5 items-start">
+                  <div
+                    key={activity.id}
+                    onClick={selectMode ? () => toggleSelected(activity.id) : undefined}
+                    className={`flex gap-3.5 items-start ${selectMode ? "cursor-pointer" : ""}`}
+                  >
+                    {selectMode && (
+                      <div
+                        className={`mt-2 w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                          selected.has(activity.id) ? "bg-primary-green border-primary-green" : "bg-white/10 border-white/20"
+                        }`}
+                        aria-label="Select activity"
+                      >
+                        {selected.has(activity.id) && <FiCheck className="text-white" size={12} strokeWidth={3} />}
+                      </div>
+                    )}
                     <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${bg}`}>
                       <Icon size={16} className={color} />
                     </div>
-                    <div className="flex flex-col gap-1 pt-0.5">
+                    <div className="flex flex-col gap-1 pt-0.5 min-w-0">
                       <span className="font-raleway font-bold text-[13px] text-white leading-tight capitalize">
                         {activity.action.replace(/_/g, ' ')}
                       </span>

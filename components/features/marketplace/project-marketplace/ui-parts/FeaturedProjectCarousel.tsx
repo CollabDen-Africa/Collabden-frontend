@@ -1,12 +1,23 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { HiOutlineChevronLeft, HiOutlineChevronRight, HiCheckCircle } from 'react-icons/hi';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
+import VerifiedBadge from '@/components/ui/VerifiedBadge';
+import { projectDeadlineInfo } from '@/lib/deadline';
 import Button from '@/components/ui/Button';
 
-export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?: any[] }) => {
+export const FeaturedCarousel = ({
+  featuredProjects = [],
+  onView,
+}: {
+  featuredProjects?: any[];
+  /** Open the project summary (the marketplace passes its modal here). Without it we fall back to the workspace. */
+  onView?: (project: any) => void;
+}) => {
   const router = useRouter();
   const projects = featuredProjects;
   const [currentIndex, setCurrentIndex] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
   if (projects.length === 0) return null;
   
     const nextSlide = () => {
@@ -18,6 +29,33 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
     };
   
     const project = projects[currentIndex];
+    const deadline = projectDeadlineInfo(project);
+
+    const openProject = () => {
+      if (!project) return;
+      if (onView) onView(project);
+      else if (project.id) router.push(`/workspace?projectId=${project.id}`);
+    };
+
+    // Swipe left/right on touch screens (phones, tablets)
+    const onTouchStart = (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      touchStart.current = { x: t.clientX, y: t.clientY };
+      swipedRef.current = false;
+    };
+    const onTouchEnd = (e: React.TouchEvent) => {
+      const s = touchStart.current;
+      touchStart.current = null;
+      if (!s || projects.length < 2) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - s.x;
+      const dy = t.clientY - s.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        swipedRef.current = true; // don't let the tap handler open the project
+        if (dx < 0) nextSlide();
+        else prevSlide();
+      }
+    };
 
   return (
     <div className="flex flex-col items-start mt-7 mb-7 w-full h-full">
@@ -37,12 +75,12 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
         {/* Navigation Controls */}
         <div className="flex items-center gap-[7.5px] h-[29.96px]">
           {/* Pagination Indicators */}
-          <div className="hidden sm:flex items-center pr-[7.5px] gap-[5.63px] h-[5.59px]">
+          <div className="flex items-center pr-[7.5px] gap-[5.63px] h-[5.59px]" aria-hidden="true">
                       {projects.map((_, idx) => (
                         <div 
                           key={idx}
                           className={`h-[5.59px] rounded-[92.85px] transition-all duration-300 ${
-                            currentIndex === idx ? 'w-[22.47px] bg-[#3B7BF5]' : 'w-[7.49px] bg-[#262626]'
+                            currentIndex === idx ? 'w-[22.47px] bg-accent-blue' : 'w-[7.49px] bg-white/20'
                           }`} 
                         />
                       ))}
@@ -51,12 +89,14 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
           {/* Arrow Buttons */}
           <button
             onClick={prevSlide}
+            aria-label="Previous project"
             className="w-[29.96px] h-[29.96px] bg-glass-bg hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
                       >
                         <HiOutlineChevronLeft className="w-[14.06px] h-[14.06px] text-white/50 hover:text-white" />
                       </button>
                       <button 
                         onClick={nextSlide}
+                        aria-label="Next project"
                         className="w-[29.96px] h-[29.96px] bg-glass-bg hover:bg-white/20 transition-colors border border-border-muted/30 rounded-[14.98px] flex justify-center items-center shrink-0"
                       >
                         <HiOutlineChevronRight className="w-[14.06px] h-[14.06px] text-white/50 hover:text-white" />
@@ -67,8 +107,13 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
       {/* Carousel Card Container */}
       <div className="flex flex-col items-start pt-4 w-full h-full lg:h-80">
         <div 
-          onClick={() => project?.id && router.push(`/workspace?projectId=${project.id}`)}
-          className="flex flex-col lg:flex-row w-full h-full bg-card-glass-bg border border-border-muted/35 hover:border-white/40 transition-colors rounded-2xl box-border overflow-hidden cursor-pointer"
+          onClick={() => {
+            if (swipedRef.current) { swipedRef.current = false; return; }
+            openProject();
+          }}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          className="touch-pan-y flex flex-col lg:flex-row w-full h-full bg-card-glass-bg border border-border-muted/35 hover:border-white/40 transition-colors rounded-2xl box-border overflow-hidden cursor-pointer"
         >
           
           {/* Left Image Section */}
@@ -109,7 +154,7 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
                     <span className="text-[12.19px] font-medium text-text-muted leading-4.5">
                       {project.authorName}
                     </span>
-                    <HiCheckCircle className="w-3.25 h-3.25 text-accent-blue shrink-0" />
+                    {project.authorVerified && <VerifiedBadge size={14} />}
                   </div>
                 </div>
 
@@ -124,10 +169,10 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
             </div>
 
             {/* Bottom Half */}
-            <div className="flex justify-between items-end w-full">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 w-full">
               
               {/* Stats Block */}
-             <div className="grid grid-cols-2 gap-y-4 gap-x-6 sm:flex sm:flex-wrap items-center sm:items-start sm:gap-6 w-full sm:w-auto mb-12 sm:mb-1.5">
+             <div className="grid grid-cols-2 gap-y-4 gap-x-6 sm:flex sm:flex-wrap items-center sm:items-start sm:gap-6 w-full sm:w-auto sm:mb-1.5">
                 
                 <div className="flex flex-col">
                   <span className="text-[9.38px] font-semibold text-white/[0.28] tracking-[0.47px] uppercase leading-3.5">
@@ -142,8 +187,15 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
                   <span className="text-[9.38px] font-semibold text-white/[0.28] tracking-[0.47px] uppercase leading-3.5">
                     Deadline
                   </span>
-                  <span className="pt-1 text-[12.19px] font-semibold text-white leading-4.5">
+                  <span
+                    title={deadline.label || undefined}
+                    className={`pt-1 text-[12.19px] font-semibold leading-4.5 ${
+                      deadline.state === "overdue" ? "text-accent-red" : deadline.state === "soon" ? "text-accent-yellow" : "text-white"
+                    }`}
+                  >
                     {project.deadline}
+                    {deadline.state === "overdue" && <span className="block text-[10px] font-bold uppercase">Overdue</span>}
+                    {deadline.state === "soon" && <span className="block text-[10px] font-bold uppercase">Soon</span>}
                   </span>
                 </div>
 
@@ -178,8 +230,8 @@ export const FeaturedCarousel = ({ featuredProjects = [] }: { featuredProjects?:
 
               {/* View Project Button */}
               <Button
-                onClick={() => project?.id && router.push(`/workspace?projectId=${project.id}`)}
-                className="flex flex-col justify-center items-center py-3 h-10 hover:bg-primary-blue/90 transition-colors cursor-pointer">
+                onClick={(e) => { e.stopPropagation(); openProject(); }}
+                className="flex flex-col justify-center items-center py-3 h-10 w-full sm:w-auto whitespace-nowrap shrink-0 hover:bg-primary-blue/90 transition-colors cursor-pointer">
                 <span className="text-[12.19px] font-semibold text-white leading-4.5 text-center">
                   View Project
                 </span>

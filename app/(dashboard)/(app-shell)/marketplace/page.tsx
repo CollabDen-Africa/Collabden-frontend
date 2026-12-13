@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { HiUserGroup } from "react-icons/hi";
 import { ROUTES } from "@/constants/routes";
+import { useProjects } from "@/hooks/projects/useProjects";
 import MarketplaceHero from "@/components/features/marketplace/overview/MarketplaceHero";
 import GenreTicker from "@/components/features/marketplace/overview/GenreTicker";
 import CategoryBrowser from "@/components/features/marketplace/overview/CategoryBrowser";
@@ -14,7 +15,11 @@ import CollaboratorSearch from "@/components/features/marketplace/collab-search/
 
 function MarketplaceContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const urlTab = searchParams.get("tab");
+  const sharedProjectId = searchParams.get("projectId");
+  const { useAllProjects } = useProjects();
+  const { data: myProjects, isLoading: myProjectsLoading } = useAllProjects();
   const [activeTab, setActiveTab] = useState<"collaborators" | "projects">(
     "collaborators"
   );
@@ -36,6 +41,18 @@ function MarketplaceContent() {
       setActiveTab("collaborators");
     }
   }, [urlTab]);
+
+  // Shared link: collaborators/owners go straight to that project's workspace,
+  // everyone else lands on the Projects tab (where the project summary opens).
+  useEffect(() => {
+    if (!sharedProjectId || myProjectsLoading) return;
+    const isMine = (myProjects || []).some((p: any) => p.id === sharedProjectId);
+    if (isMine) {
+      router.replace(`/workspace?projectId=${encodeURIComponent(sharedProjectId)}`);
+    } else {
+        setActiveTab("projects");
+    }
+  }, [sharedProjectId, myProjects, myProjectsLoading, router]);
 
   // Fired when searching via MarketplaceHero text input
   const handleOpenSearch = (query: string = "") => {

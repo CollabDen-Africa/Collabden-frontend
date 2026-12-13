@@ -67,7 +67,7 @@ export default function SettingsSidebar({ activeTab, onTabChange }: SettingsSide
           </button>
 
           {isMobileDropdownOpen && (
-            <div className="absolute top-[110%] left-0 w-full bg-[#1A1D26]/75 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden py-2 flex flex-col animate-in slide-in-from-top-2 fade-in duration-200">
+            <div className="absolute top-[110%] left-0 w-full bg-popover backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden py-2 flex flex-col animate-in slide-in-from-top-2 fade-in duration-200">
               {SETTINGS_SIDEBAR_LINKS.map((link) => {
                 const Icon = link.icon;
                 const isCurrentlyActive = activeTab === link.id;

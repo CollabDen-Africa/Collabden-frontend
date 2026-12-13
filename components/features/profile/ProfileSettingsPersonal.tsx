@@ -149,12 +149,6 @@ console.log("Profile data:", profile);
        await updateThemeMutation.mutateAsync(toBackendTheme(newTheme));
        showToast("Theme preference saved.", "success");
      } catch (error) {
-       if (newTheme === "default") {
-         // The backend enum may not include DEFAULT yet: keep it on this device instead of failing.
-         try { localStorage.setItem(THEME_LOCAL_ONLY_KEY, "1"); } catch {}
-         showToast("Default theme applied on this device.", "success");
-         return;
-       }
        showToast("We couldn't save your theme to your account. It's applied on this device only.", "error");
      }
    };
@@ -174,24 +168,24 @@ console.log("Profile data:", profile);
         <h1 className="font-raleway font-semibold text-[26.4px] leading-8.5 text-white">
           Personal Information
         </h1>
-        <p className="font-raleway font-normal text-[20.5px] leading-7.25 text-white/50">
+        <p className="font-raleway font-normal text-base sm:text-[20.5px] leading-8.5 text-white/50">
           Manage your profile and how others see you
         </p>
       </div>
 
       {/* Profile Picture Card */}
-      <div className="w-full bg-white/5 border-[1.6px] border-white/10 rounded-[35px] p-8.75 flex flex-row items-center gap-7.25 backdrop-blur-md">
+      <div className="w-full bg-white/5 border-[1.6px] border-white/10 rounded-[35px] p-5 sm:p-8.75 flex flex-col sm:flex-row items-center gap-7.25 backdrop-blur-md">
         <Avatar
           name={profile?.displayName || profile?.email || "User"}
           src={profile?.avatarUrl}
           className="w-[126.7px] h-[126.7px] border-4 border-accent-green-success/35 text-[40px]"
         />
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 items-center sm:items-start text-center sm:text-left min-w-0">
           <div className="flex flex-col">
             <span className="font-raleway font-medium text-[20.5px] text-white">Profile Picture</span>
-            <span className="font-raleway font-normal text-[17.6px] text-white/50">JPG, PNG or GIF · Max 5MB</span>
+            <span className="font-raleway font-normal text-[15px] sm:text-[17.6px] text-white/50">JPG, PNG or GIF · Max 5MB</span>
           </div>
-          <div className="flex flex-row items-center gap-3 mt-1.5">
+          <div className="flex flex-row flex-wrap items-center justify-center sm:justify-items-start gap-3 mt-1.5">
             <input
               type="file"
               ref={fileInputRef}
@@ -236,11 +230,11 @@ console.log("Profile data:", profile);
           return (
             <div
               key={field.id}
-              className={`flex flex-row justify-between items-start w-full px-8.75 py-5.75 ${
+              className={`flex flex-row justify-between items-start w-full px-5 sm:px-8.75 py-5.75 ${
                 index !== formFields.length - 1 ? "border-b-[1.6px] border-white/5" : ""
               }`}
             >
-              <div className="flex flex-col gap-1.25 max-w-[80%] flex-1">
+              <div className="flex flex-col gap-1.25 max-w-[80%] min-w-0 flex-1">
                 <span className="font-raleway font-normal text-[17.6px] text-white/50">
                   {field.label}
                 </span>

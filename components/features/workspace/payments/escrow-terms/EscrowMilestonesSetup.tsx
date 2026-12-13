@@ -1,10 +1,12 @@
 "use client";
+import { useState } from "react";
 import {
   FiPlus,
   FiArrowLeft,
   FiArrowRight,
   FiChevronUp,
-  FiChevronDown
+  FiChevronDown,
+  FiTrash2
 } from "react-icons/fi";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -12,7 +14,9 @@ import Select from "@/components/ui/Select";
 import DatePicker from "@/components/ui/DatePicker";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { usePayment } from "@/hooks/payment/usePayment";
-import { MilestoneData } from "@/app/(dashboard)/workspace/payment/page";
+import type { MilestoneData } from "@/app/(dashboard)/workspace/payment/page";
+import { formatMoney, toNum } from "@/lib/format-money";
+import { usePublicConfig } from "@/hooks/config/usePublicConfig";
 
 interface EscrowMilestonesSetupProps {
   milestones: MilestoneData[];
@@ -30,6 +34,8 @@ export default function EscrowMilestonesSetup({
   
   const { activeProject } = useWorkspace();
   const { useWallet } = usePayment();
+  const { config } = usePublicConfig();
+  const minEscrowAmount = config.escrow.minAmount;
   const { data: walletData } = useWallet();
   const currencySymbol = walletData?.currency === "USD" ? "$" : "₦";
 
@@ -83,16 +89,51 @@ export default function EscrowMilestonesSetup({
       onUpdateMilestones(reordered);
        }
 
-  const projectBudget = activeProject?.budget ? Number(activeProject.budget) : 0;
-  const totalAssigned = milestones.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+  const handleRemoveMilestone = (id: number) => {
+    if (milestones.length <= 1) return;
+    onUpdateMilestones(milestones.filter(m => m.id !== id).map((m, i) => ({ ...m, id: i + 1 })));
+  };
+
+  // Keep only digits and one decimal point
+  const cleanAmount = (raw: string) => {
+    const v = raw.replace(/[^\d.]/g, "");
+    const [whole, ...rest] = v.split(".");
+    return rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole;
+  };
+
+  const projectBudget = toNum(activeProject?.budget);
+  const totalAssigned = milestones.reduce((sum, m) => sum + toNum(m.amount), 0);
   const remainingBudget = projectBudget - totalAssigned;
+
+  // What stops the owner from continuing, in plain words
+  const rowProblem = (m: MilestoneData): string | null => {
+    if (!m.name.trim()) return "Give this milestone a name.";
+    if (toNum(m.amount) <= 0) return "Enter an amount greater than 0.";
+    if (!m.assignedTo) return "Assign a collaborator so they can be paid.";
+    return null;
+  };
+  const firstProblemIndex = milestones.findIndex(m => rowProblem(m));
+  const overBudget = projectBudget > 0 && totalAssigned > projectBudget;
+  const blocker =
+    firstProblemIndex >= 0
+      ? `Milestone ${firstProblemIndex + 1}: ${rowProblem(milestones[firstProblemIndex])}`
+      : overBudget
+        ? "Milestone amounts add up to more than the project budget."
+        : totalAssigned < minEscrowAmount
+          ? `Escrow needs a total of at least ${formatMoney(minEscrowAmount, currencySymbol)} (yours is ${formatMoney(totalAssigned, currencySymbol)}). Raise the milestone amounts, and the project budget if it is lower.`
+          : null;
+  const [showErrors, setShowErrors] = useState(false);
+  const handleContinue = () => {
+    if (blocker) { setShowErrors(true); return; }
+    onContinueToAllocations?.();
+  };
 
   return (
     <div>
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start mb-8 gap-4">
-        <div className="flex flex-col gap-2 mb-8">
-          <h2 className="font-raleway font-extrabold text-[12px] text-white tracking-[-0.6px]">
+        <div className="flex flex-col gap-2">
+          <h2 className="font-raleway font-extrabold text-[24px] text-white tracking-[-0.6px]">
             Configure Payment Milestones
           </h2>
           <p className="font-raleway font-normal text-[14px] text-text-muted/90">
@@ -104,7 +145,7 @@ export default function EscrowMilestonesSetup({
       <div className="bg-black/30 border border-white/10 rounded-2xl p-3 flex flex-col items-end">
         <span className="font-raleway text-[11px] text-white/50 uppercase tracking-[1px]">Remaining Budget</span>
         <span className={`font-raleway font-bold text-[18px] ${remainingBudget >= 0 ? "text-primary-green" : "text-accent-pink"}`}>
-            {currencySymbol}{remainingBudget.toLocaleString()}
+            {remainingBudget < 0 ? "-" : ""}{formatMoney(Math.abs(remainingBudget), currencySymbol)}
         </span>
         </div>
             </div>
@@ -138,6 +179,14 @@ export default function EscrowMilestonesSetup({
               >
                 <FiChevronDown size={20} />
               </button>
+              <button
+                onClick={() => handleRemoveMilestone(milestone.id)}
+                disabled={milestones.length <= 1}
+                aria-label={`Remove milestone ${milestone.id}`}
+                className="disabled:opacity-20 hover:text-accent-pink text-text-muted transition-colors"
+              >
+                <FiTrash2 size={16} />
+              </button>
             </div>
 
               {/* Form Fields */}
@@ -146,7 +195,7 @@ export default function EscrowMilestonesSetup({
                 {/* Milestone Name */}
                 <Input 
                   label="Milestone Name"
-                  defaultValue={milestone.name}
+                  value={milestone.name}
                   onChange={(e) => handleUpdateMilestone(milestone.id, 'name', e.target.value)}
                   variant="glass"
                   className="font-normal"
@@ -156,8 +205,10 @@ export default function EscrowMilestonesSetup({
                   {/* Amount each */}
                   <Input 
                     label={`Amount each (${currencySymbol})`}
-                    defaultValue={milestone.amount}
-                    onChange={(e) => handleUpdateMilestone(milestone.id, 'amount', e.target.value)}
+                    value={String(milestone.amount ?? "")}
+                    inputMode="decimal"
+                    placeholder="0"
+                    onChange={(e) => handleUpdateMilestone(milestone.id, 'amount', cleanAmount(e.target.value))}
                     variant="glass"
                     className="font-normal"
                   />
@@ -198,6 +249,10 @@ export default function EscrowMilestonesSetup({
                   
                 </div>
 
+                {showErrors && rowProblem(milestone) && (
+                  <span className="font-raleway text-[12px] text-accent-pink">{rowProblem(milestone)}</span>
+                )}
+
               </div>
             </div>
           ))}
@@ -208,7 +263,7 @@ export default function EscrowMilestonesSetup({
             className="w-full mt-4 border-[1.1px] border-dashed border-white/15 hover:bg-white/10 hover:border-white/30 transition-all rounded-[30px] py-3.5 flex items-center justify-center gap-2"
           >
             <FiPlus size={16} className="text-white/60" />
-            <span className="font-raleway font-semibold text-[14px] text-text-white">Add Milestone</span>
+            <span className="font-raleway font-semibold text-[14px] text-white">Add Milestone</span>
           </button>
           
         </div>
@@ -226,11 +281,13 @@ export default function EscrowMilestonesSetup({
             Back
           </Button>
 
-         
+          {showErrors && blocker && (
+            <span className="font-raleway text-[12px] text-accent-pink text-center sm:max-w-sm">{blocker}</span>
+          )}
 
           <Button 
             variant="primary"
-            onClick={onContinueToAllocations}
+            onClick={handleContinue}
             className="rounded-full shadow-btn-primary"
             icon={FiArrowRight}
             iconPosition="right"

@@ -21,6 +21,11 @@ const TYPE_ROUTES: Record<string, string> = {
   PROJECT_CREATED: "/workspace",
   TASK_ASSIGNED: "/workspace/tasks",
   SYSTEM: "/dashboard",
+  // Deadline notifications (normally they carry a /projects/:id link, which the rules below translate)
+  PROJECT_DEADLINE_CHANGED: "/workspace",
+  MILESTONE_DUE_DATE_CHANGED: "/workspace/payment",
+  ESCROW_FUNDING_DEADLINE_APPROACHING: "/workspace/payment",
+  ESCROW_FUNDING_DEADLINE_PASSED: "/workspace/payment",
 };
 
 interface Ctx {
@@ -44,6 +49,10 @@ const RULES: { match: (c: Ctx) => boolean; to: (c: Ctx) => string }[] = [
   { match: (c) => has(c.text, /connection|connect with you|connected with you/) && !has(c.text, /endorse|testimonial/), to: () => "/connections" },
   // someone else's profile (anything else)
   { match: (c) => /^\/profile\/[^/]+/.test(c.path), to: (c) => `/profile?id=${c.path.split("/")[2]}` },
+
+  // --- Royalties: split proposed / changed / accepted / rejected -> workspace Royalties tab ---
+  { match: (c) => /^\/projects\/[^/]+\/royalt/.test(c.path), to: (c) => `/workspace/royalties?projectId=${c.projectId}` },
+  { match: (c) => !!c.projectId && has(c.text, /royalt/), to: (c) => `/workspace/royalties?projectId=${c.projectId}` },
 
   // --- Project applications ---
   // Owner: someone applied -> workspace settings > applications tab

@@ -9,13 +9,18 @@ import {
   FiCalendar,
   FiMic,
   FiEdit3,
-  FiX
+  FiX,
+  FiAlertCircle
 } from "react-icons/fi";
 import Button from "@/components/ui/Button";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useEscrow } from "@/hooks/escrow/useEscrow";
 import { usePayment } from "@/hooks/payment/usePayment";
 import { useAuth } from "@/context/AuthContext";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
+import { getFriendlyMessage } from "@/lib/error-messages";
+import { formatMoney, toNum } from "@/lib/format-money";
+import FundingDeadlineNotice from "./../payment-overview/FundingDeadlineNotice";
 
 interface CollaboratorEscrowReviewProps {
   onApproved?: () => void;
@@ -44,23 +49,27 @@ export default function CollaboratorEscrowReview({
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeNote, setChangeNote] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const formatCurrency = (amount: number) => `${currencySymbol}${amount.toLocaleString()}`;
+  const formatCurrency = (amount: number | string) => formatMoney(amount, currencySymbol);
 
   // Derived Data
   const milestones = escrowData?.milestones || [];
-  const totalAmount = escrowData?.totalAmount || 0;
+  const totalAmount = toNum(escrowData?.totalAmount);
   
   const myAllocation = useMemo(() => {
     if (!escrowData?.allocations || !user?.id) return null;
     return escrowData.allocations.find((a: any) => a.userId === user.id);
   }, [escrowData, user?.id]);
 
-  const estCompletion = milestones.length > 0 && milestones[milestones.length - 1]?.dueDate
-    ? new Date(milestones[milestones.length - 1].dueDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })
+  const dueTimes = milestones.map((m: any) => (m.dueDate ? new Date(m.dueDate).getTime() : NaN)).filter((t: number) => !Number.isNaN(t));
+  const estCompletion = dueTimes.length
+    ? new Date(Math.max(...dueTimes)).toLocaleDateString("en-US", { month: "short", year: "numeric" })
     : "TBD";
 
   const handleApprove = async () => {
+    setError(null);
     try {
       await approveMutation.mutateAsync({
         projectId,
@@ -68,12 +77,13 @@ export default function CollaboratorEscrowReview({
       });
       onApproved?.();
     } catch (error) {
-      console.error("Failed to approve escrow:", error);
+      setError(getFriendlyMessage(error, "payments.escrowApprove"));
     }
   };
 
   const handleRequestChanges = async () => {
     if (!changeNote.trim()) return;
+    setError(null);
     try {
       await approveMutation.mutateAsync({
         projectId,
@@ -82,13 +92,14 @@ export default function CollaboratorEscrowReview({
       });
       setIsRequestingChanges(false);
       setChangeNote("");
-      // Optionally trigger a success state or redirect
     } catch (error) {
-      console.error("Failed to request changes:", error);
+      setError(getFriendlyMessage(error, "payments.escrowRequestChanges"));
     }
   };
 
   const handleReject = async () => {
+    setError(null);
+    setConfirmReject(false);
     try {
       setIsRejecting(true);
       await approveMutation.mutateAsync({
@@ -97,7 +108,7 @@ export default function CollaboratorEscrowReview({
       });
       onBack?.(); 
       } catch (error) {
-        console.error("Failed to reject escrow:", error);
+        setError(getFriendlyMessage(error, "payments.escrowReject"));
       } finally {
         setIsRejecting(false);
     }
@@ -123,6 +134,8 @@ export default function CollaboratorEscrowReview({
         </p>
       </div>
 
+       <FundingDeadlineNotice info={(escrowData as any)?.fundingDeadlineInfo} />
+
       {/* Summary Mini Cards Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full mb-6">
         <div className="bg-black/15 border border-white/5 rounded-[20px] p-4 flex flex-col gap-3 backdrop-blur-md">
@@ -142,7 +155,7 @@ export default function CollaboratorEscrowReview({
           <div className="flex flex-col gap-0.5">
             <span className="font-raleway font-normal text-[12px] text-text-muted">My Payout</span>
             <span className="font-raleway font-bold text-[16px] text-white">
-              {myAllocation ? formatCurrency(myAllocation.totalAmount) : "N/A"}
+              {myAllocation ? formatCurrency(myAllocation.totalAmount) : "Not assigned"}
             </span>
           </div>
         </div>
@@ -183,16 +196,16 @@ export default function CollaboratorEscrowReview({
             <div className="flex justify-between items-center pb-2.5 border-b border-white/5">
               <span className="font-raleway font-normal text-[12px] text-text-muted">Funding Deadline</span>
               <span className="font-raleway font-semibold text-[12px] text-white">
-                {escrowData?.fundingDeadline ? new Date(escrowData.fundingDeadline).toLocaleDateString() : "TBD"}
+                {escrowData?.fundingDeadline ? new Date(escrowData.fundingDeadline).toLocaleDateString() : "Not set"}
               </span>
             </div>
             <div className="flex justify-between items-center pb-2.5 border-b border-white/5">
               <span className="font-raleway font-normal text-[12px] text-text-muted">Auto-Release Period</span>
-              <span className="font-raleway font-semibold text-[12px] text-white">{escrowData?.reviewPeriodDays || "7"} Days</span>
+              <span className="font-raleway font-semibold text-[12px] text-white">{toNum(escrowData?.reviewPeriodDays) || 7} Days</span>
             </div>
             <div className="flex justify-between items-center pt-1.5">
               <span className="font-raleway font-normal text-[12px] text-text-muted">Currency</span>
-              <span className="font-raleway font-semibold text-[12px] text-white">{walletData?.currency || "NGN"}</span>
+              <span className="font-raleway font-semibold text-[12px] text-white">NGN</span>
             </div>
           </div>
         </div>
@@ -212,7 +225,7 @@ export default function CollaboratorEscrowReview({
             ) : (
               milestones.map((milestone: any, index: number) => {
                 const colorClass = BG_COLORS[index % BG_COLORS.length];
-                const isAssignedToMe = milestone.collaborators?.some((c: any) => c.userId === user?.id);
+                const isAssignedToMe = milestone.collaborators?.some((c: any) => (c.userId ?? c.user?.id) === user?.id);
                 return (
                   <div key={milestone.id || index} className="flex justify-between items-center pb-2.5 border-b border-white/5">
                     <div className="flex flex-col gap-1">
@@ -236,6 +249,13 @@ export default function CollaboratorEscrowReview({
           </div>
         </div>
       </div>
+
+      {error && (
+        <div className="mt-6 w-full bg-red-500/10 border border-red-500/30 rounded-[20px] p-4 flex items-start gap-3">
+          <FiAlertCircle className="text-red-400 shrink-0 mt-0.5" size={18} />
+          <span className="font-raleway font-medium text-[13px] text-red-200">{error}</span>
+        </div>
+      )}
 
       {/* Dynamic Action Area */}
       <div className="mt-8 pt-8 border-t border-white/5">
@@ -290,7 +310,7 @@ export default function CollaboratorEscrowReview({
               </button>
 
               <button
-                onClick={handleReject}
+                onClick={() => setConfirmReject(true)}
                 disabled={approveMutation.isPending || isRejecting}
                 className="flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-colors w-full sm:w-auto disabled:opacity-50"
               >
@@ -315,6 +335,17 @@ export default function CollaboratorEscrowReview({
           </div>
         )}
       </div>
+
+      <ConfirmationModal
+        isOpen={confirmReject}
+        onClose={() => setConfirmReject(false)}
+        onConfirm={handleReject}
+        isLoading={isRejecting}
+        title="Reject these terms?"
+        variant="danger"
+        confirmText="Reject"
+        description="The owner will be told you rejected the escrow terms. If you only want something adjusted, use Request Changes instead."
+      />
     </div>
   );
 }

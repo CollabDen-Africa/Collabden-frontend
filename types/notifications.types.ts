@@ -3,7 +3,11 @@ export type NotificationType =
   | "SYSTEM"
   | "PROJECT_CREATED"
   | "TASK_ASSIGNED"
-  | "MESSAGE";
+  | "MESSAGE"
+  | 'PROJECT_DEADLINE_CHANGED'
+  | 'MILESTONE_DUE_DATE_CHANGED'
+  | 'ESCROW_FUNDING_DEADLINE_APPROACHING'
+  | 'ESCROW_FUNDING_DEADLINE_PASSED';
 
 export interface Notification {
   id: string;
